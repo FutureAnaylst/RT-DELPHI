@@ -272,7 +272,7 @@
   <!-- Step 2: about you -->
   <section class="gate" id="profile" aria-labelledby="profileH" hidden>
     <h2 id="profileH">About you</h2>
-    <p>I am very grateful to you for taking the time to take part. Here are three quick questions before you start. Your answers are anonymous. Other participants never see them, only the average experience level of the panel.</p>
+    <p>Three quick questions before you start. Your answers are anonymous. Other participants never see them, only the average experience level of the panel.</p>
 
     <div class="q">
       <label for="pRole">What is your role?</label>
@@ -296,7 +296,9 @@
 
     <div class="q">
       <label for="pCountry">Which country are you located in?</label>
-      <select id="pCountry"></select>
+      <input class="txt" id="pCountry" type="text" list="countryList" autocomplete="off" placeholder="Start typing, e.g. Greece" style="max-width:360px">
+      <datalist id="countryList"></datalist>
+      <p id="pCountryHint" class="unitnote" hidden style="margin:6px 0 0">Choose a country from the suggestions.</p>
     </div>
 
     <div class="actions">
@@ -308,7 +310,7 @@
   <!-- Step 3: instructions -->
   <section class="gate" id="instr" aria-labelledby="instrH" hidden>
     <h2 id="instrH">How the panel works</h2>
-    <p>I am very grateful to you for taking the time to take part. You will give your own forecasts of two dry bulk freight rates, then see how the group compares. There are no right or wrong answers, so use your own judgement.</p>
+    <p>You will give your own forecasts of two dry bulk freight rates, then see how the group compares. There are no right or wrong answers, so use your own judgement.</p>
 
     <div class="namebox">
       Your anonymous name
@@ -666,8 +668,7 @@ function renderForecastTab() {
     box.innerHTML = `
       <section class="fsec">
         <h2>Your forecasts are submitted</h2>
-        <p>Thank you very much for taking the time to take part. I am very grateful for your contribution.</p>
-        <p style="margin-top:8px">The group results are now open on the "Group results and revisions" tab. ${isOpen(r) ? "You can revise your forecasts there at any time until the panel closes." : "The panel is closed, so forecasts can no longer be changed."}</p>
+        <p>The group results are now open on the "Group results and revisions" tab. ${isOpen(r) ? "You can revise your forecasts there at any time until the panel closes." : "The panel is closed, so forecasts can no longer be changed."}</p>
         ${INDICATORS.map((i) => `
           <h3 style="margin-top:18px">${esc(i.name)}</h3>
           <ul class="mylist">${HORIZONS.map((h) => { const m = myRowIH(i.id, h); return `<li>${hLabel(h)}: <strong>${fmt(Number(m.value), i)}/day</strong>, confidence ${m.confidence} of 5</li>`; }).join("")}</ul>`).join("")}
@@ -739,7 +740,7 @@ function shareHTML() {
   return `
     <section class="sharebox" aria-labelledby="shareH">
       <h2 id="shareH">Invite others to take part</h2>
-      <p>Thank you again for your time. The more informed forecasters take part, the more useful the group results become. If you know people in the shipping industry whose view would add value, please pass on the link.${esc(closes)}</p>
+      <p>The more informed forecasters take part, the more useful the group results become. If you know people in the shipping industry whose view would add value, please pass on the link.${esc(closes)}</p>
       <div class="sharerow">
         <input type="text" readonly value="${esc(url)}" aria-label="Link to share" onfocus="this.select()">
         <button class="btn" type="button" data-copy>Copy link</button>
@@ -1132,9 +1133,21 @@ async function agree() {
   }
 }
 
+// Match typed text to a country in the list, ignoring case and accents, plus a few common short forms.
+const COUNTRY_ALIASES = { uk: "United Kingdom", "great britain": "United Kingdom", britain: "United Kingdom", england: "United Kingdom", scotland: "United Kingdom", wales: "United Kingdom",
+  usa: "United States", us: "United States", america: "United States", "united states of america": "United States", uae: "United Arab Emirates",
+  turkey: "Türkiye", "czech republic": "Czechia", "ivory coast": "Côte d'Ivoire", holland: "Netherlands", korea: "South Korea", "republic of korea": "South Korea",
+  "russian federation": "Russia", burma: "Myanmar", "cape verde": "Cabo Verde", swaziland: "Eswatini", macedonia: "North Macedonia", "east timor": "Timor-Leste", vatican: "Vatican City" };
+const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function matchCountry(raw) {
+  const k = plain(raw || "");
+  if (!k) return "";
+  return COUNTRIES.find((c) => plain(c) === k) || COUNTRY_ALIASES[k] || "";
+}
+
 function profileValues() {
   const role = $("pRole").value;
-  return { role, other: $("pOther").value.trim(), experience: $("pExp").value, country: $("pCountry").value };
+  return { role, other: $("pOther").value.trim(), experience: $("pExp").value, country: matchCountry($("pCountry").value) };
 }
 function profileReady() {
   const v = profileValues();
@@ -1449,8 +1462,9 @@ $("returnName").addEventListener("keydown", (e) => { if (e.key === "Enter") logB
 
 // "About you" form
 $("pExp").innerHTML = `<option value="">Select...</option>` + EXPERIENCE.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
-$("pCountry").innerHTML = `<option value="">Select...</option>` + COUNTRIES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+$("countryList").innerHTML = COUNTRIES.map((c) => `<option value="${esc(c)}"></option>`).join("");
 const syncProfile = () => {
+  $("pCountryHint").hidden = !$("pCountry").value.trim() || !!matchCountry($("pCountry").value);
   $("pOtherWrap").hidden = profileValues().role !== "other";
   $("profileBtn").disabled = !profileReady();
 };
@@ -1459,6 +1473,11 @@ $("pRole").addEventListener("change", () => {
   if (profileValues().role === "other") $("pOther").focus();
 });
 ["pOther", "pExp", "pCountry"].forEach((id) => $(id).addEventListener("input", syncProfile));
+$("pCountry").addEventListener("change", () => {      // tidy what was typed, e.g. "greece" -> "Greece"
+  const c = matchCountry($("pCountry").value);
+  if (c) $("pCountry").value = c;
+  syncProfile();
+});
 $("profileBtn").addEventListener("click", saveProfile);
 $("startBtn").addEventListener("click", () => { state.showInstr = false; renderAll(); window.scrollTo({ top: 0 }); });
 $("instrBtn").addEventListener("click", () => { state.showInstr = true; renderAll(); window.scrollTo({ top: 0 }); });
