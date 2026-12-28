@@ -581,7 +581,7 @@ async function loadRates() {
 }
 
 async function loadSettings() {
-  const { data, error } = await state.client.from("delphi_settings").select("*");
+  const { data, error } = await state.client.from("delphi_share_settings").select("*");
   if (error) throw error;
   state.settings = Object.fromEntries((data || []).map((d) => [d.key, d.value]));
 }
@@ -1339,8 +1339,8 @@ async function saveShare() {
     if (!ok) { setAdminMsg("Enter a full web address starting with https://", "err"); return; }
   }
   const save = (key, value) => value
-    ? state.client.from("delphi_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" })
-    : state.client.from("delphi_settings").delete().eq("key", key);
+    ? state.client.from("delphi_share_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" })
+    : state.client.from("delphi_share_settings").delete().eq("key", key);
   for (const res of [await save("share_url", url), await save("share_message", msg)]) {
     if (res.error) { setAdminMsg("Could not save: " + res.error.message, "err"); return; }
   }
@@ -1539,7 +1539,7 @@ async function init() {
       .on("postgres_changes", { event: "*", schema: "public", table: "delphi_forecasts" }, soon)
       .on("postgres_changes", { event: "*", schema: "public", table: "delphi_rounds" }, soon)
       .on("postgres_changes", { event: "*", schema: "public", table: "delphi_reference_rates" }, soon)
-      .on("postgres_changes", { event: "*", schema: "public", table: "delphi_settings" }, soon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "delphi_share_settings" }, soon)
       .subscribe();
     setInterval(refresh, POLL_SECONDS * 1000);
   } catch (e) {
