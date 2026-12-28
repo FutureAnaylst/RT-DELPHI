@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dry bulk freight forecast panel</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2311303d'/%3E%3Cpath d='M50 8 58 42 92 50 58 58 50 92 42 58 8 50 42 42Z' fill='%23e4edf0'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23d2452b'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2311303d'/%3E%3Cpath d='M10 58 Q30 36 50 58 T90 58' fill='none' stroke='%23e4edf0' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M10 80 Q30 58 50 80 T90 80' fill='none' stroke='%234aa3ab' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -38,7 +38,6 @@
   /* Header */
   .logo { display: block; height: 34px; width: auto; margin: 0 0 16px; opacity: .85; }
   .top { position: relative; display: flex; flex-wrap: wrap; gap: 20px 40px; justify-content: space-between; align-items: flex-end; padding: 0 0 30px; }
-  .top::before { content: ""; position: absolute; right: 0; top: -6px; width: 128px; height: 128px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%2311303d' stroke-width='1' stroke-opacity='.22'%3E%3Ccircle cx='50' cy='50' r='46'/%3E%3Ccircle cx='50' cy='50' r='38' stroke-dasharray='1 3'/%3E%3Cpath d='M50 4 57 43 96 50 57 57 50 96 43 57 4 50 43 43Z'/%3E%3Cpath transform='rotate(45 50 50)' d='M50 20 56 44 80 50 56 56 50 80 44 56 20 50 44 44Z'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
   .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='12' viewBox='0 0 56 12'%3E%3Cpath d='M0 6 Q14 0 28 6 T56 6' fill='none' stroke='%231d6b73' stroke-width='1.4' stroke-opacity='.55'/%3E%3C/svg%3E") repeat-x left center; pointer-events: none; }
   .top > * { position: relative; z-index: 1; }
   h1 { font: 700 clamp(2rem, 4.2vw, 2.9rem)/1.05 var(--head); margin: 0 0 8px; letter-spacing: 0; }
@@ -85,6 +84,13 @@
   .returnbox label { display: block; font-weight: 600; margin: 0 0 6px; }
   .returnbox input.txt { display: block; width: 100%; max-width: 240px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; letter-spacing: .04em; text-transform: uppercase; }
   .returning { margin: 0 0 14px; }
+  a.btn { display: inline-block; text-decoration: none; }
+  .sharebox { margin-top: 48px; padding: 20px 22px 22px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--teal); max-width: 760px; }
+  .sharebox h2 { margin: 0 0 6px; }
+  .sharebox p { margin: 0; max-width: 64ch; }
+  .sharerow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .sharerow input { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  .sharelinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .ptabs { margin-top: 28px; gap: 4px 28px; }
   .ptabs .tab { font-size: 1.05rem; }
   #rTab > .tabs { margin-top: 22px; }
@@ -206,7 +212,6 @@
   @media (max-width: 760px) {
     .row { grid-template-columns: 1fr; padding: 20px 0; }
     .gate { padding: 26px 22px 28px; }
-    .top::before { display: none; }
   }
 </style>
 </head>
@@ -326,6 +331,11 @@
     <h3>Revise your forecasts</h3>
     <p class="keynote"><strong>After you see the group results and reasoning, you can revise your forecasts straight away, or at ANY time during the week the page is open.</strong> Make your revisions on the same tab. Your latest saved forecast replaces the previous one.</p>
 
+    <div id="instrShare" hidden>
+      <h3>Invite others</h3>
+      <p>If you know people in the shipping industry whose view would add value, you will find a link to share with them once you have submitted your forecasts.</p>
+    </div>
+
     <h3>If you are logged out</h3>
     <p>You should stay logged in on the same browser. If you are ever logged out, for example if you clear your browser data, use a private window or switch to another device, open this page and choose "Log back in with your anonymous name" at the top of the first screen. Enter your anonymous name and your forecasts will be there. Keep your name private, because anyone who has it can log in as you.</p>
 
@@ -371,6 +381,7 @@
     <h2>Panel reasoning</h2>
     <p class="unitnote" style="margin-top:0">Shared without names. Newest first.</p>
     <ul class="reasons" id="reasons"></ul>
+    <div id="shareSlot"></div>
     </div>
   </div>
 
@@ -419,6 +430,8 @@ const EXPERIENCE = [
 ];
 const ROLE_LABEL = { broker: "Broker", charterer: "Charterer", analyst: "Analyst / researcher", other: "Other" };
 const COUNTRIES = "Afghanistan|Albania|Algeria|Andorra|Angola|Antigua and Barbuda|Argentina|Armenia|Australia|Austria|Azerbaijan|Bahamas|Bahrain|Bangladesh|Barbados|Belarus|Belgium|Belize|Benin|Bhutan|Bolivia|Bosnia and Herzegovina|Botswana|Brazil|Brunei|Bulgaria|Burkina Faso|Burundi|Cabo Verde|Cambodia|Cameroon|Canada|Central African Republic|Chad|Chile|China|Colombia|Comoros|Congo|Costa Rica|Côte d'Ivoire|Croatia|Cuba|Cyprus|Czechia|Democratic Republic of the Congo|Denmark|Djibouti|Dominica|Dominican Republic|Ecuador|Egypt|El Salvador|Equatorial Guinea|Eritrea|Estonia|Eswatini|Ethiopia|Fiji|Finland|France|Gabon|Gambia|Georgia|Germany|Ghana|Greece|Grenada|Guatemala|Guinea|Guinea-Bissau|Guyana|Haiti|Honduras|Hong Kong|Hungary|Iceland|India|Indonesia|Iran|Iraq|Ireland|Israel|Italy|Jamaica|Japan|Jordan|Kazakhstan|Kenya|Kiribati|Kosovo|Kuwait|Kyrgyzstan|Laos|Latvia|Lebanon|Lesotho|Liberia|Libya|Liechtenstein|Lithuania|Luxembourg|Madagascar|Malawi|Malaysia|Maldives|Mali|Malta|Marshall Islands|Mauritania|Mauritius|Mexico|Micronesia|Moldova|Monaco|Mongolia|Montenegro|Morocco|Mozambique|Myanmar|Namibia|Nauru|Nepal|Netherlands|New Zealand|Nicaragua|Niger|Nigeria|North Korea|North Macedonia|Norway|Oman|Pakistan|Palau|Palestine|Panama|Papua New Guinea|Paraguay|Peru|Philippines|Poland|Portugal|Qatar|Romania|Russia|Rwanda|Saint Kitts and Nevis|Saint Lucia|Saint Vincent and the Grenadines|Samoa|San Marino|São Tomé and Príncipe|Saudi Arabia|Senegal|Serbia|Seychelles|Sierra Leone|Singapore|Slovakia|Slovenia|Solomon Islands|Somalia|South Africa|South Korea|South Sudan|Spain|Sri Lanka|Sudan|Suriname|Sweden|Switzerland|Syria|Taiwan|Tajikistan|Tanzania|Thailand|Timor-Leste|Togo|Tonga|Trinidad and Tobago|Tunisia|Türkiye|Turkmenistan|Tuvalu|Uganda|Ukraine|United Arab Emirates|United Kingdom|United States|Uruguay|Uzbekistan|Vanuatu|Vatican City|Venezuela|Vietnam|Yemen|Zambia|Zimbabwe".split("|");
+// Default text shared with the link. The facilitator can replace it.
+const DEFAULT_SHARE_MESSAGE = "I'm taking part in a university research study on dry bulk freight rate forecasts (Capesize and Panamax). It is anonymous and takes a few minutes. Your view would be valuable.";
 // Bump this if you change the consent wording; it is stored with each consent.
 const CONSENT_VERSION = "v1";
 // How long the panel stays open when you open it (days). You can change the date when opening.
@@ -484,6 +497,7 @@ const state = {
   rounds: [],          // newest first; the panel uses the newest one
   rows: [],            // forecasts for the current indicator
   rates: [],           // latest market rates, newest date first
+  settings: {},        // facilitator settings: share_url, share_message
   names: new Map(),    // facilitator only: panelist_id -> anonymous name
   indicator: INDICATORS[0].id,
   entriesKey: "",
@@ -491,6 +505,7 @@ const state = {
   tab: "forecast",     // which panel tab is showing: forecast | results
   tabSet: false,       // starting tab has been chosen
   fKey: "",
+  shareKey: "",
   peek: false,         // facilitator preview: show group results without submitting
   dirty: new Set(),    // facilitator fields the facilitator has typed in
 };
@@ -565,6 +580,12 @@ async function loadRates() {
   state.rates = data || [];
 }
 
+async function loadSettings() {
+  const { data, error } = await state.client.from("delphi_settings").select("*");
+  if (error) throw error;
+  state.settings = Object.fromEntries((data || []).map((d) => [d.key, d.value]));
+}
+
 async function loadNames() {
   if (!state.isAdmin) { state.names = new Map(); state.profiles = new Map(); return; }
   const { data } = await state.client.from("delphi_consents").select("panelist_id, anon_name");
@@ -579,7 +600,7 @@ async function loadAdmin() {
 }
 
 async function loadAll() {
-  await Promise.all([loadConsent(), loadProfile(), loadRates(), loadNames()]);
+  await Promise.all([loadConsent(), loadProfile(), loadRates(), loadSettings(), loadNames()]);
   await loadRounds();
   await loadForecasts();
 }
@@ -609,6 +630,8 @@ function renderAll() {
   renderRef();
   renderViz();
   renderReasons();
+  const sh = canSee() ? shareHTML() : "";
+  if (sh !== state.shareKey) { state.shareKey = sh; $("shareSlot").innerHTML = sh; }
   renderAdmin();
 }
 
@@ -648,7 +671,8 @@ function renderForecastTab() {
           <h3 style="margin-top:18px">${esc(i.name)}</h3>
           <ul class="mylist">${HORIZONS.map((h) => { const m = myRowIH(i.id, h); return `<li>${hLabel(h)}: <strong>${fmt(Number(m.value), i)}/day</strong>, confidence ${m.confidence} of 5</li>`; }).join("")}</ul>`).join("")}
         <div class="actions"><button class="btn" id="goResultsBtn" type="button">See group results and revise</button></div>
-      </section>`;
+      </section>
+      ${shareHTML()}`;
     return;
   }
   const key = `${r.id}|${isOpen(r)}`;
@@ -694,11 +718,61 @@ function renderForecastTab() {
     </div>`;
 }
 
+// The link to share, from the facilitator settings. Only plain web addresses are used.
+function shareUrl() {
+  const v = state.settings.share_url;
+  if (!v) return "";
+  try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : ""; } catch { return ""; }
+}
+const shareMessage = () => state.settings.share_message || DEFAULT_SHARE_MESSAGE;
+
+// "Invite others" box shown to participants after they have submitted.
+function shareHTML() {
+  const url = shareUrl();
+  if (!url) return "";
+  const r = viewRound();
+  const closes = r && isOpen(r) && r.closes_at ? ` It is open until ${fmtDateTime(r.closes_at)}.` : "";
+  const text = `${shareMessage()}${closes}`;
+  const enc = encodeURIComponent;
+  const subject = "Dry bulk freight forecast panel: your view would help";
+  return `
+    <section class="sharebox" aria-labelledby="shareH">
+      <h2 id="shareH">Invite others to take part</h2>
+      <p>The more informed forecasters take part, the more useful the group results become. If you know people in the shipping industry whose view would add value, please pass on the link.${esc(closes)}</p>
+      <div class="sharerow">
+        <input type="text" readonly value="${esc(url)}" aria-label="Link to share" onfocus="this.select()">
+        <button class="btn" type="button" data-copy>Copy link</button>
+      </div>
+      <div class="sharelinks">
+        ${navigator.share ? `<button class="btn ghost" type="button" data-nativeshare>Share...</button>` : ""}
+        <a class="btn ghost" href="mailto:?subject=${enc(subject)}&body=${enc(text + "\n\n" + url)}">Email</a>
+        <a class="btn ghost" href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a class="btn ghost" href="https://wa.me/?text=${enc(text + " " + url)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      </div>
+    </section>`;
+}
+
+async function copyShare(btn) {
+  const url = shareUrl();
+  if (!url) return;
+  try { await navigator.clipboard.writeText(url); }
+  catch {
+    const t = document.createElement("textarea");
+    t.value = url; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch {}
+    t.remove();
+  }
+  const old = btn.textContent;
+  btn.textContent = "Copied";
+  setTimeout(() => { btn.textContent = old; }, 1800);
+}
+
 function renderGate(st) {
   $("consent").hidden = st !== "consent";
   $("profile").hidden = st !== "profile";
   $("instr").hidden = st !== "instructions";
   $("whobar").hidden = st !== "panel";
+  $("instrShare").hidden = !shareUrl();
   const name = state.consent?.anon_name || "";
   $("anonName").textContent = name;
   $("instrName").textContent = name;
@@ -913,12 +987,12 @@ function renderAdmin() {
   // Only rebuild when something it shows has changed, so half-typed fields are never lost.
   const key = [
     state.user.id, r?.id, r?.status, r?.closes_at, r?.question, open,
-    state.rates.map((x) => `${x.id}:${x.value}`).join(","), state.names.size,
+    state.rates.map((x) => `${x.id}:${x.value}`).join(","), state.names.size, state.settings.share_url, state.settings.share_message,
   ].join("|");
   if (key === state.adminKey) return;
   state.adminKey = key;
 
-  const keep = ["newQ", "closeAt", "rateDate", "rateCape", "ratePmx", "delName", "genCount", "genSpread", "genCape14", "genCape30", "genPmx14", "genPmx30"];
+  const keep = ["shareUrl", "shareMsg", "newQ", "closeAt", "rateDate", "rateCape", "ratePmx", "delName", "genCount", "genSpread", "genCape14", "genCape30", "genPmx14", "genPmx30"];
   const saved = {};
   for (const id of keep) if ($(id)) saved[id] = $(id).value;
 
@@ -983,6 +1057,15 @@ function renderAdmin() {
         <button class="btn" type="button" id="genBtn" ${r ? "" : "disabled"}>Generate responses</button>
         <button class="btn ghost" type="button" id="delGenBtn">Delete all generated responses</button>
       </div>
+    </div>
+
+    <div class="adm-sec">
+      <h3>Share link</h3>
+      <p>After submitting, participants see an "Invite others to take part" box with this link and buttons to copy it or send it by email, LinkedIn or WhatsApp. Leave the link blank to hide the box.</p>
+      <label class="lbl">Link to share<input class="txt" id="shareUrl" type="text" inputmode="url" autocomplete="off" placeholder="https://..." value="${esc(state.settings.share_url || "")}"></label>
+      <button class="linkbtn" type="button" id="useUrlBtn" style="margin-top:6px">Use this page's address</button>
+      <label class="lbl" style="margin-top:12px">Message sent with the link (optional)<textarea class="txt" id="shareMsg" style="min-height:80px" placeholder="${esc(DEFAULT_SHARE_MESSAGE)}">${esc(state.settings.share_message || "")}</textarea></label>
+      <div class="adminbtns"><button class="btn" type="button" id="saveShareBtn">Save share settings</button></div>
     </div>
 
     <div class="adm-sec">
@@ -1247,6 +1330,26 @@ async function saveRates() {
   await refresh();
 }
 
+async function saveShare() {
+  const url = $("shareUrl").value.trim();
+  const msg = $("shareMsg").value.trim();
+  if (url) {
+    let ok = false;
+    try { ok = /^https?:$/.test(new URL(url).protocol); } catch {}
+    if (!ok) { setAdminMsg("Enter a full web address starting with https://", "err"); return; }
+  }
+  const save = (key, value) => value
+    ? state.client.from("delphi_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" })
+    : state.client.from("delphi_settings").delete().eq("key", key);
+  for (const res of [await save("share_url", url), await save("share_message", msg)]) {
+    if (res.error) { setAdminMsg("Could not save: " + res.error.message, "err"); return; }
+  }
+  state.dirty.delete("shareUrl");
+  state.dirty.delete("shareMsg");
+  setAdminMsg(url ? "Share link saved. Participants see it after they submit." : "Share link removed.", "good");
+  await refresh();
+}
+
 async function deleteRate(id) {
   const { error } = await state.client.from("delphi_reference_rates").delete().eq("id", id);
   if (error) { setAdminMsg("Could not delete: " + error.message, "err"); return; }
@@ -1384,6 +1487,15 @@ $("fTab").addEventListener("click", (e) => {
 
 $("saveBtn").addEventListener("click", save);
 
+document.addEventListener("click", (e) => {
+  const copy = e.target.closest("[data-copy]");
+  if (copy) { copyShare(copy); return; }
+  if (e.target.closest("[data-nativeshare]")) {
+    const url = shareUrl();
+    if (url && navigator.share) navigator.share({ title: "Dry bulk freight forecast panel", text: shareMessage(), url }).catch(() => {});
+  }
+});
+
 $("adminBody").addEventListener("change", (e) => {
   if (e.target.id === "peekBox") { state.peek = e.target.checked; refresh(); }
 });
@@ -1396,6 +1508,8 @@ $("adminBody").addEventListener("click", (e) => {
   if (t.id === "closePanelBtn") closePanel();
   if (t.id === "csvBtn") exportCsv();
   if (t.id === "saveRatesBtn") saveRates();
+  if (t.id === "saveShareBtn") saveShare();
+  if (t.id === "useUrlBtn") { $("shareUrl").value = location.origin + location.pathname; state.dirty.add("shareUrl"); }
   if (t.id === "delPartBtn") deleteParticipant();
   if (t.id === "genBtn") generateTest();
   if (t.id === "delGenBtn") deleteGenerated();
@@ -1425,6 +1539,7 @@ async function init() {
       .on("postgres_changes", { event: "*", schema: "public", table: "delphi_forecasts" }, soon)
       .on("postgres_changes", { event: "*", schema: "public", table: "delphi_rounds" }, soon)
       .on("postgres_changes", { event: "*", schema: "public", table: "delphi_reference_rates" }, soon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "delphi_settings" }, soon)
       .subscribe();
     setInterval(refresh, POLL_SECONDS * 1000);
   } catch (e) {
