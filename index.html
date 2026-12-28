@@ -38,7 +38,6 @@
   h1 { font: 700 clamp(1.7rem, 3.4vw, 2.4rem)/1.1 var(--head); margin: 0 0 8px; letter-spacing: -0.01em; }
   .sub { margin: 0; color: var(--muted); max-width: 56ch; }
   .roundbox { display: flex; align-items: center; gap: 10px; }
-  .roundbox label { color: var(--muted); font-size: .9rem; }
   select, input, textarea, button { font: inherit; color: inherit; }
   select {
     padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff;
@@ -72,6 +71,8 @@
   #declineNote { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--mark); background: #fff; max-width: 64ch; }
   .namebox { margin: 16px 0 0; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--mark); max-width: 64ch; }
   .namebox strong { display: block; font: 700 1.6rem/1.2 var(--head); letter-spacing: .04em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .keynote { margin: 14px 0 0; padding: 16px 18px; background: #fff; border: 1px solid var(--teal); border-left-width: 6px; max-width: 66ch; font-size: 1.1rem; line-height: 1.5; }
+  .keynote strong { font-weight: 700; }
 
   /* Indicator tabs */
   .tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 32px 0 0; border-bottom: 1px solid var(--line); }
@@ -118,7 +119,6 @@
   .refline { stroke: var(--ref); stroke-width: 2; stroke-dasharray: 5 4; }
   .dot { fill: var(--teal); fill-opacity: .8; }
   .me { fill: var(--mark); stroke: #fff; stroke-width: 2; }
-  .prev { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
   .t { font: 500 12px var(--body); fill: var(--muted); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px 16px; margin: 10px 0 0; }
   .stats div { min-width: 0; }
@@ -134,7 +134,6 @@
   .k-band { width: 18px; height: 10px; background: var(--band); display: inline-block; }
   .k-med { width: 3px; height: 14px; background: var(--ink); display: inline-block; }
   .k-ref { width: 0; height: 14px; border-left: 2px dashed var(--ref); display: inline-block; }
-  .k-prev { width: 9px; height: 9px; border: 1.5px solid var(--ink); transform: rotate(45deg); display: inline-block; background: #fff; }
 
   /* Reasoning + submit */
   .submit { margin-top: 28px; max-width: 760px; }
@@ -195,8 +194,6 @@
       <p class="sub" id="sub">Submit your forecast and see how the panel is converging. Everything is anonymous.</p>
     </div>
     <div class="roundbox" id="roundbox" hidden>
-      <label for="roundSel">Round</label>
-      <select id="roundSel" disabled></select>
       <span id="status" class="status"></span>
     </div>
   </header>
@@ -236,7 +233,7 @@
   <!-- Step 2: instructions -->
   <section class="gate" id="instr" aria-labelledby="instrH" hidden>
     <h2 id="instrH">How the panel works</h2>
-    <p>You will give your own forecasts of dry bulk freight rates and see how they compare with the rest of the panel. There are no right or wrong answers, so use your own judgement.</p>
+    <p>You will give your own forecasts of two dry bulk freight rates, then see how the group compares. There are no right or wrong answers, so use your own judgement.</p>
 
     <div class="namebox">
       Your anonymous name
@@ -244,26 +241,20 @@
       <span style="font-size:.9rem;color:var(--muted)">Write this down. You need it if you ask for your responses to be deleted. It is also shown at the top of the panel page.</span>
     </div>
 
-    <h3>What you forecast</h3>
-    <p>There are five indicators, one per tab: the Baltic Dry Index, Capesize 5TC, Panamax 5TC, Supramax 10TC and Handysize 7TC. For each one you can forecast the level 1, 3 and 6 months from now. Complete as many as you feel able to.</p>
+    <h3>How long it is open</h3>
+    <p>This webpage is open for one week. There is a single round, so you can take part at any point during that week and come back as often as you like. <span id="closeWhen"></span></p>
 
-    <h3>Entering a forecast</h3>
-    <p>Type the level you expect, not the change. Enter the Baltic Dry Index in points and the other four in US dollars per day.</p>
-
-    <h3>Confidence and reasoning</h3>
-    <p>For each forecast, say how sure you are on a scale of 1 (mostly a guess) to 5 (very high). Then write a short note on what is driving your view. Your note is shared with the rest of the panel without your name.</p>
-
-    <h3>Saving</h3>
-    <p>Press "Save my forecast" to save the indicator you are looking at. Save each tab separately. You can change your forecast as often as you like while the round is open.</p>
+    <h3>Give your forecasts</h3>
+    <p>There are two tabs, Capesize 5TC and Panamax 5TC. On each, forecast the rate you expect 2 weeks from now and 1 month from now, in US dollars per day. Enter the rate itself, not the change. Then say how sure you are, from 1 (mostly a guess) to 5 (very high), and write a short note on what is driving your view. Press "Save my forecast" on each tab. You do not have to complete every horizon, but the more you do the more useful your results will be.</p>
 
     <h3>Latest market rates</h3>
-    <p>On the Capesize 5TC and Panamax 5TC tabs you will see the most recent rate and the date it applies to. It is there for reference, and the dashed line on the chart marks it.</p>
+    <p>Each tab shows the most recent market rate and the date it applies to. It is there for reference, and a dashed line on the group charts marks it.</p>
 
-    <h3>Seeing the panel</h3>
-    <p>Each chart shows every panelist's forecast as a dot, your own in red, the middle half of the panel as a shaded band, and the median as a dark line. Results update live. After the first round, the previous round's median appears as a diamond, so you can reconsider your view in light of the group.</p>
+    <h3>See the group so far</h3>
+    <p>Once you have saved a forecast, you will see the group results for that rate and time horizon. These are the average and median of everyone's forecasts so far, the range covered by the middle half of the panel, and each panelist's forecast as a dot, with yours in red. You will also see the reasoning other panelists have written, without names. The results update live as more people take part, so they show the group so far, not a final answer.</p>
 
-    <h3>Rounds</h3>
-    <p>The facilitator opens and closes the rounds. Once a round is closed, forecasts can no longer be changed.</p>
+    <h3>Revise your forecasts</h3>
+    <p class="keynote"><strong>After you see the group results and reasoning, you can revise your forecasts straight away, or at ANY time during the week the page is open.</strong> Your latest saved forecast replaces the previous one.</p>
 
     <div class="actions">
       <button class="btn" id="startBtn" type="button">Start forecasting</button>
@@ -286,7 +277,6 @@
       <span><i class="k-band"></i>Middle half of panel</span>
       <span><i class="k-med"></i>Median</span>
       <span id="keyRef" hidden><i class="k-ref"></i>Latest market rate</span>
-      <span><i class="k-prev"></i>Previous round median</span>
     </div>
 
     <div class="submit">
@@ -325,18 +315,15 @@
 const SUPABASE_URL = "https://uzqqyxpqugvgqgkxdksu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_S_ATGOyLEBxwn7ePAuG33g_BKTN05bW";
 
-// Indicators on the panel. `unit` "$/day" shows a dollar prefix.
+// Indicators on the panel. Both are quoted in US dollars per day.
 const INDICATORS = [
-  { id: "BDI",   name: "Baltic Dry Index",  unit: "points" },
-  { id: "CAPE",  name: "Capesize 5TC",      unit: "$/day" },
-  { id: "PMX",   name: "Panamax 5TC",       unit: "$/day" },
-  { id: "SMX",   name: "Supramax 10TC",     unit: "$/day" },
-  { id: "HANDY", name: "Handysize 7TC",     unit: "$/day" },
+  { id: "CAPE",  name: "Capesize 5TC",  unit: "$/day" },
+  { id: "PMX",   name: "Panamax 5TC",   unit: "$/day" },
 ];
-// Indicators the facilitator enters a latest market rate for.
-const RATE_INDICATORS = ["CAPE", "PMX"];
-// Forecast horizons in months.
-const HORIZONS = [1, 3, 6];
+// Forecast horizons, stored as a number of days: 2 weeks and 1 month.
+const HORIZONS = [14, 30];
+const HORIZON_LABEL = { 14: "2 weeks", 30: "1 month" };
+const hLabel = (d) => HORIZON_LABEL[d] || `${d} days`;
 const CONFIDENCE = [
   [1, "1 - Mostly a guess"],
   [2, "2 - Low"],
@@ -346,6 +333,8 @@ const CONFIDENCE = [
 ];
 // Bump this if you change the consent wording; it is stored with each consent.
 const CONSENT_VERSION = "v1";
+// How long the panel stays open when you open it (days). You can change the date when opening.
+const DEFAULT_OPEN_DAYS = 7;
 // Safety-net refresh in case a realtime message is missed (seconds).
 const POLL_SECONDS = 30;
 
@@ -361,10 +350,15 @@ const indName = (id) => INDICATORS.find((i) => i.id === id)?.name || id;
 
 // "2026-12-28" -> "28 Dec 2026"
 const fmtDate = (s) => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+// ISO timestamp -> "4 Jan 2027, 18:00" in the viewer's time zone
+const fmtDateTime = (s) => new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const pad2 = (n) => String(n).padStart(2, "0");
 const todayStr = () => {
   const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 };
+// Date -> value for <input type="datetime-local">
+const toLocalInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
 // Quantile with linear interpolation. `sorted` must be ascending.
 function quantile(sorted, p) {
@@ -396,24 +390,22 @@ const state = {
   isAdmin: false,
   consent: null,       // this participant's consent row, or null
   showInstr: false,    // instructions page is showing
-  rounds: [],          // newest first
-  viewId: null,        // round being viewed
-  follow: true,        // auto-switch to the newest round
-  rows: [],            // forecasts for viewed round + previous round, current indicator
+  rounds: [],          // newest first; the panel uses the newest one
+  rows: [],            // forecasts for the current indicator
   rates: [],           // latest market rates, newest date first
   names: new Map(),    // facilitator only: panelist_id -> anonymous name
   indicator: INDICATORS[0].id,
   entriesKey: "",
   adminKey: "",
+  dirty: new Set(),    // facilitator fields the facilitator has typed in
 };
 
-const viewRound = () => state.rounds.find((r) => r.id === state.viewId) || null;
-const prevRound = () => {
-  const r = viewRound();
-  return r ? state.rounds.find((x) => x.round_number === r.round_number - 1) || null : null;
-};
+// There is a single round. If the database holds several, the newest one is used.
+const viewRound = () => state.rounds[0] || null;
+const isOpen = (r) => !!r && r.status === "open" && (!r.closes_at || new Date(r.closes_at) > new Date());
 const latestRate = (id) => state.rates.find((r) => r.indicator === id) || null;
 const stage = () => (!state.consent ? "consent" : state.showInstr ? "instructions" : "panel");
+const myRow = (h) => state.rows.find((x) => x.panelist_id === state.user.id && x.horizon_days === h);
 
 async function loadConsent() {
   const { data, error } = await state.client.from("delphi_consents").select("*").eq("panelist_id", state.user.id).maybeSingle();
@@ -425,21 +417,15 @@ async function loadRounds() {
   const { data, error } = await state.client.from("delphi_rounds").select("*").order("round_number", { ascending: false });
   if (error) throw error;
   state.rounds = data || [];
-  if (state.follow || !state.rounds.some((r) => r.id === state.viewId)) {
-    state.viewId = state.rounds[0]?.id ?? null;
-  }
 }
 
 async function loadForecasts() {
   const r = viewRound();
   if (!r) { state.rows = []; return; }
-  const ids = [r.id];
-  const p = prevRound();
-  if (p) ids.push(p.id);
   const { data, error } = await state.client
     .from("delphi_forecasts")
     .select("*")
-    .in("round_id", ids)
+    .eq("round_id", r.id)
     .eq("indicator", state.indicator)
     .range(0, 9999);
   if (error) throw error;
@@ -487,7 +473,7 @@ function renderAll() {
   renderHeader(st);
   renderTabs();
   const r = viewRound();
-  const key = `${state.viewId}|${state.indicator}|${r?.status}`;
+  const key = `${r?.id}|${state.indicator}|${isOpen(r)}`;
   if (key !== state.entriesKey) { state.entriesKey = key; renderEntries(); }
   renderRef();
   renderViz();
@@ -502,55 +488,49 @@ function renderGate(st) {
   const name = state.consent?.anon_name || "";
   $("anonName").textContent = name;
   $("instrName").textContent = name;
+  const r = viewRound();
+  $("closeWhen").textContent = r?.closes_at ? `The panel closes on ${fmtDateTime(r.closes_at)}.` : "";
 }
 
 function renderHeader(st) {
-  const sel = $("roundSel");
-  sel.innerHTML = state.rounds.map((r) =>
-    `<option value="${r.id}">Round ${r.round_number}${r === state.rounds[0] ? " (latest)" : ""}</option>`).join("");
-  sel.value = state.viewId || "";
-  sel.disabled = state.rounds.length < 2;
-
   const r = viewRound();
+  const open = isOpen(r);
   const st$ = $("status");
-  $("roundbox").hidden = st !== "panel";
+  $("roundbox").hidden = !(st === "panel" && r);
   $("question").hidden = !(st === "panel" && r && r.question);
   $("question").textContent = r?.question || "";
   $("app").hidden = !(st === "panel" && r);
+
+  if (r) {
+    st$.textContent = open ? (r.closes_at ? `Open until ${fmtDateTime(r.closes_at)}` : "Open") : "Closed";
+    st$.className = "status " + (open ? "open" : "closed");
+  }
 
   if (st === "consent") {
     $("sub").textContent = "Please read the information below and confirm that you agree to take part.";
   } else if (st === "instructions") {
     $("sub").textContent = "Read how the panel works, then start forecasting.";
   } else if (!r) {
-    st$.textContent = "";
-    st$.className = "status";
-    $("sub").textContent = "Waiting for the facilitator to open the first round.";
+    $("sub").textContent = "Waiting for the facilitator to open the panel.";
   } else {
-    st$.textContent = r.status === "open" ? "Open" : "Closed";
-    st$.className = "status " + r.status;
-    $("sub").textContent = r.status === "open"
-      ? "Results update live as panelists submit. You can revise your forecast any time while the round is open."
-      : "This round is closed. Results are final.";
+    $("sub").textContent = open
+      ? "Save your forecasts, then see how the group compares. You can revise them at any time until the panel closes."
+      : "The panel is closed. Results are final.";
   }
 }
 
 function renderTabs() {
   $("tabs").innerHTML = INDICATORS.map((i) =>
     `<button class="tab" role="tab" type="button" data-id="${i.id}" aria-selected="${i.id === state.indicator}">${esc(i.name)}</button>`).join("");
-  const i = ind();
-  $("unitnote").textContent = i.unit === "$/day"
-    ? "Enter your forecast in US dollars per day."
-    : "Enter your forecast as an index level (points).";
+  $("unitnote").textContent = "Enter your forecast in US dollars per day.";
 }
 
-// Latest market rate shown above the forecast rows (Capesize and Panamax only).
+// Latest market rate shown above the forecast rows.
 function renderRef() {
   const box = $("refbox");
   const i = ind();
-  const hasRates = RATE_INDICATORS.includes(i.id);
-  $("keyRef").hidden = !(hasRates && latestRate(i.id));
-  const all = hasRates ? state.rates.filter((x) => x.indicator === i.id) : [];
+  const all = state.rates.filter((x) => x.indicator === i.id);
+  $("keyRef").hidden = !all.length;
   if (!all.length) { box.hidden = true; box.innerHTML = ""; return; }
   const [cur, prev] = all;
   box.hidden = false;
@@ -561,23 +541,21 @@ function renderRef() {
     ${all.length > 2 ? `<details><summary>Earlier rates</summary><ul>${all.slice(1, 8).map((x) => `<li>${fmtDate(x.rate_date)}: ${fmt(Number(x.value), i)}/day</li>`).join("")}</ul></details>` : ""}`;
 }
 
-// Input rows: rebuilt only when round / indicator / status changes so typing is never overwritten.
+// Input rows: rebuilt only when indicator / open state changes so typing is never overwritten.
 function renderEntries() {
   const r = viewRound();
   if (!r) return;
-  const i = ind();
-  const locked = r.status !== "open";
-  const mine = (h) => state.rows.find((x) => x.round_id === r.id && x.panelist_id === state.user.id && x.horizon_months === h);
+  const locked = !isOpen(r);
 
   $("rows").innerHTML = HORIZONS.map((h) => {
-    const m = mine(h);
+    const m = myRow(h);
     return `
     <div class="row">
       <div class="entry">
-        <h3>In ${h} ${h === 1 ? "month" : "months"}</h3>
+        <h3>In ${hLabel(h)}</h3>
         <div class="field">
-          <span class="pre">${i.unit === "$/day" ? "$/day" : "pts"}</span>
-          <input id="v${h}" type="text" inputmode="decimal" autocomplete="off" aria-label="Forecast in ${h} months" value="${m ? esc(m.value) : ""}" ${locked ? "disabled" : ""}>
+          <span class="pre">$/day</span>
+          <input id="v${h}" type="text" inputmode="decimal" autocomplete="off" aria-label="Forecast in ${hLabel(h)}" value="${m ? esc(m.value) : ""}" ${locked ? "disabled" : ""}>
         </div>
         <label class="conf">How sure are you?
           <select id="c${h}" ${locked ? "disabled" : ""}>
@@ -589,43 +567,45 @@ function renderEntries() {
     </div>`;
   }).join("");
 
-  const myAny = state.rows.find((x) => x.round_id === r.id && x.panelist_id === state.user.id && x.rationale);
+  const myAny = state.rows.find((x) => x.panelist_id === state.user.id && x.rationale);
   $("why").value = myAny?.rationale || "";
   $("why").disabled = locked;
   $("saveBtn").disabled = locked;
-  $("saveBtn").textContent = locked ? "Round closed" : "Save my forecast";
+  $("saveBtn").textContent = locked ? "Panel closed" : "Save my forecast";
   setMsg("");
 }
 
 function renderViz() {
   const r = viewRound();
   if (!r) return;
-  const p = prevRound();
   const i = ind();
-  const lr = RATE_INDICATORS.includes(i.id) ? latestRate(i.id) : null;
+  const lr = latestRate(i.id);
   const ref = lr ? Number(lr.value) : null;
   for (const h of HORIZONS) {
     const el = $("viz" + h);
     if (!el) continue;
-    const cur = state.rows.filter((x) => x.round_id === r.id && x.horizon_months === h);
-    const prev = p ? state.rows.filter((x) => x.round_id === p.id && x.horizon_months === h) : [];
-    el.innerHTML = vizHTML(i, h, cur, prev, ref);
+    // Group results appear only after this participant has saved a forecast for the horizon.
+    if (!state.isAdmin && !myRow(h)) {
+      el.innerHTML = `<p class="empty">Save your forecast for this horizon to see how the group compares.</p>`;
+      continue;
+    }
+    const cur = state.rows.filter((x) => x.horizon_days === h);
+    el.innerHTML = vizHTML(i, h, cur, ref);
   }
 }
 
-function vizHTML(i, h, cur, prev, ref) {
-  const pv = prev.map((x) => Number(x.value)).sort((a, b) => a - b);
-  const pmed = quantile(pv, 0.5);
+function vizHTML(i, h, cur, ref) {
   if (!cur.length) {
-    return `<p class="empty">No forecasts yet for this horizon.${pmed != null ? ` Previous round median: <strong>${fmt(pmed, i)}</strong>.` : ""}</p>`;
+    return `<p class="empty">No forecasts yet for this horizon.</p>`;
   }
   const sortedRows = [...cur].sort((a, b) => Number(a.value) - Number(b.value));
   const vals = sortedRows.map((x) => Number(x.value));
   const med = quantile(vals, 0.5), q1 = quantile(vals, 0.25), q3 = quantile(vals, 0.75);
+  const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
   const avgConf = cur.reduce((s, x) => s + (x.confidence || 0), 0) / cur.length;
 
-  let lo = Math.min(vals[0], pmed ?? Infinity, ref ?? Infinity);
-  let hi = Math.max(vals[vals.length - 1], pmed ?? -Infinity, ref ?? -Infinity);
+  let lo = Math.min(vals[0], ref ?? Infinity);
+  let hi = Math.max(vals[vals.length - 1], ref ?? -Infinity);
   if (lo === hi) { lo *= 0.95; hi *= 1.05; }
   const pad = (hi - lo) * 0.08;
   lo -= pad; hi += pad;
@@ -640,10 +620,6 @@ function vizHTML(i, h, cur, prev, ref) {
     return `<circle class="${isMe ? "me" : "dot"}" cx="${x(Number(row.value)).toFixed(1)}" cy="${cy}" r="${isMe ? 7 : 5}"><title>${isMe ? "You: " : ""}${fmt(Number(row.value), i)}</title></circle>`;
   }).join("");
 
-  const prevMark = pmed != null
-    ? `<polygon class="prev" points="${x(pmed)},${AX + 3} ${x(pmed) + 6},${AX + 9} ${x(pmed)},${AX + 15} ${x(pmed) - 6},${AX + 9}"><title>Previous round median: ${fmt(pmed, i)}</title></polygon>`
-    : "";
-
   const refLine = ref != null
     ? `<line class="refline" x1="${x(ref).toFixed(1)}" y1="4" x2="${x(ref).toFixed(1)}" y2="${AX}"><title>Latest market rate: ${fmt(ref, i)}</title></line>`
     : "";
@@ -651,25 +627,24 @@ function vizHTML(i, h, cur, prev, ref) {
   const spread = med ? Math.round(((q3 - q1) / med) * 100) : 0;
 
   return `
-    <svg viewBox="0 0 ${W} ${AX + 28}" role="img" aria-label="Forecast spread for ${h} months: median ${fmt(med, i)}, middle half ${fmt(q1, i)} to ${fmt(q3, i)}${ref != null ? `, latest market rate ${fmt(ref, i)}` : ""}">
+    <svg viewBox="0 0 ${W} ${AX + 28}" role="img" aria-label="Forecast spread for ${hLabel(h)}: average ${fmt(mean, i)}, median ${fmt(med, i)}, middle half ${fmt(q1, i)} to ${fmt(q3, i)}${ref != null ? `, latest market rate ${fmt(ref, i)}` : ""}">
       <rect class="band" x="${x(q1).toFixed(1)}" y="14" width="${Math.max(2, x(q3) - x(q1)).toFixed(1)}" height="56"></rect>
       <line class="ax" x1="${L}" y1="${AX}" x2="${W - R}" y2="${AX}"></line>
       <line class="tick" x1="${L}" y1="${AX}" x2="${L}" y2="${AX + 5}"></line>
       <line class="tick" x1="${W - R}" y1="${AX}" x2="${W - R}" y2="${AX + 5}"></line>
       <text class="t" x="${L}" y="${AX + 22}" text-anchor="start">${fmt(lo, i)}</text>
       <text class="t" x="${W - R}" y="${AX + 22}" text-anchor="end">${fmt(hi, i)}</text>
-      ${prevMark}
       ${refLine}
       <line class="med" x1="${x(med).toFixed(1)}" y1="8" x2="${x(med).toFixed(1)}" y2="${AX}"></line>
       ${dots}
     </svg>
     <dl class="stats">
+      <div><dt>Group average</dt><dd>${fmt(mean, i)}</dd></div>
       <div><dt>Median</dt><dd>${fmt(med, i)}</dd></div>
       <div><dt>Middle half</dt><dd>${fmt(q1, i)} to ${fmt(q3, i)}</dd></div>
       <div><dt>Spread</dt><dd>${spread}% of median</dd></div>
       <div><dt>Panelists</dt><dd>${cur.length}</dd></div>
       <div><dt>Avg. confidence</dt><dd>${avgConf.toFixed(1)} / 5</dd></div>
-      ${pmed != null ? `<div><dt>Previous median</dt><dd>${fmt(pmed, i)}</dd></div>` : ""}
       ${ref != null ? `<div><dt>Latest market rate</dt><dd>${fmt(ref, i)}</dd></div>` : ""}
     </dl>`;
 }
@@ -679,8 +654,12 @@ function renderReasons() {
   const list = $("reasons");
   if (!r) { list.innerHTML = ""; return; }
   const i = ind();
+  if (!state.isAdmin && !state.rows.some((x) => x.panelist_id === state.user.id)) {
+    list.innerHTML = `<li><p class="empty">Save a forecast to see the reasoning other panelists have shared.</p></li>`;
+    return;
+  }
   const by = new Map();
-  for (const row of state.rows.filter((x) => x.round_id === r.id)) {
+  for (const row of state.rows) {
     if (!by.has(row.panelist_id)) by.set(row.panelist_id, []);
     by.get(row.panelist_id).push(row);
   }
@@ -688,7 +667,7 @@ function renderReasons() {
     .map(([pid, rows]) => ({
       pid,
       text: (rows.find((x) => x.rationale) || {}).rationale || "",
-      rows: rows.sort((a, b) => a.horizon_months - b.horizon_months),
+      rows: rows.sort((a, b) => a.horizon_days - b.horizon_days),
       at: Math.max(...rows.map((x) => new Date(x.updated_at).getTime())),
     }))
     .filter((e) => e.text)
@@ -700,10 +679,10 @@ function renderReasons() {
           <p>${esc(e.text)}</p>
           <div class="tags">
             ${e.pid === state.user.id ? `<span class="mine">You</span>` : ""}
-            ${e.rows.map((x) => `<span>${x.horizon_months}m: ${fmt(Number(x.value), i)}</span>`).join("")}
+            ${e.rows.map((x) => `<span>${hLabel(x.horizon_days)}: ${fmt(Number(x.value), i)}</span>`).join("")}
           </div>
         </li>`).join("")
-    : `<li><p class="empty">No reasoning shared yet for this indicator.</p></li>`;
+    : `<li><p class="empty">No reasoning shared yet for this rate.</p></li>`;
 }
 
 function renderAdmin() {
@@ -713,41 +692,52 @@ function renderAdmin() {
   if (!state.isAdmin) {
     $("adminSummary").textContent = "Facilitator setup";
     $("adminBody").innerHTML = `
-      <p>To run rounds, add your anonymous ID to the facilitator list in Supabase, then reload this page.</p>
+      <p>To run the panel, add your anonymous ID to the facilitator list in Supabase, then reload this page.</p>
       <p>Your ID: <code>${esc(state.user.id)}</code></p>
       <p>SQL: <code>insert into public.delphi_admins (user_id) values ('${esc(state.user.id)}');</code></p>`;
     return;
   }
   $("adminSummary").textContent = "Facilitator tools";
+  const open = isOpen(r);
 
   // Only rebuild when something it shows has changed, so half-typed fields are never lost.
   const key = [
-    state.user.id, state.rounds[0]?.id, state.rounds.length, state.viewId, r?.status,
+    state.user.id, r?.id, r?.status, r?.closes_at, r?.question, open,
     state.rates.map((x) => `${x.id}:${x.value}`).join(","), state.names.size,
   ].join("|");
   if (key === state.adminKey) return;
   state.adminKey = key;
 
-  const keep = ["newQ", "rateDate", "rateCape", "ratePmx", "delName"];
+  const keep = ["newQ", "closeAt", "rateDate", "rateCape", "ratePmx", "delName"];
   const saved = {};
   for (const id of keep) if ($(id)) saved[id] = $(id).value;
 
+  const closeDefault = r?.closes_at && new Date(r.closes_at) > new Date()
+    ? new Date(r.closes_at)
+    : new Date(Date.now() + DEFAULT_OPEN_DAYS * 86400000);
+  const statusLine = !r ? "The panel has not been opened yet."
+    : open ? (r.closes_at ? `Open. Closes ${fmtDateTime(r.closes_at)}.` : "Open, with no closing time.")
+    : "Closed.";
+
   $("adminBody").innerHTML = `
     <div class="adm-sec">
-      <h3>Rounds</h3>
-      <p>Opening a new round closes the current one. Panelists will see the previous round's median as a reference.</p>
-      <label for="newQ" class="lbl" style="font-weight:600;color:var(--ink);font-size:1rem;margin-bottom:6px">Question or instructions for the next round (optional)</label>
-      <textarea id="newQ" placeholder="e.g. Forecast the average for the month, not the end-of-month spot level."></textarea>
+      <h3>Panel</h3>
+      <p><strong>${esc(statusLine)}</strong> Participants can save and revise forecasts until it closes. After the closing time the page locks automatically.</p>
+      <label for="newQ" class="lbl" style="font-weight:600;color:var(--ink);font-size:1rem;margin-bottom:6px">Question or instructions shown at the top (optional)</label>
+      <textarea id="newQ" placeholder="e.g. Forecast the average for the month, not the end-of-month spot level.">${esc(r?.question || "")}</textarea>
+      <div class="ratefields" style="max-width:320px">
+        <label>Closes on<input id="closeAt" type="datetime-local" value="${toLocalInput(closeDefault)}"></label>
+      </div>
       <div class="adminbtns">
-        <button class="btn" type="button" id="openRoundBtn">Open round ${(state.rounds[0]?.round_number || 0) + 1}</button>
-        <button class="btn ghost" type="button" id="closeRoundBtn" ${r && r.status === "open" ? "" : "disabled"}>Close this round</button>
+        <button class="btn" type="button" id="openPanelBtn">${!r ? "Open panel" : open ? "Save settings" : "Reopen panel"}</button>
+        <button class="btn ghost" type="button" id="closePanelBtn" ${open ? "" : "disabled"}>Close panel now</button>
         <button class="btn ghost" type="button" id="csvBtn" ${r ? "" : "disabled"}>Export CSV</button>
       </div>
     </div>
 
     <div class="adm-sec">
       <h3>Latest market rates</h3>
-      <p>Enter the rate for a date. Participants see the most recent date on the Capesize 5TC and Panamax 5TC tabs. Leave a field blank to leave it unchanged. Saving a date that already exists overwrites it.</p>
+      <p>Enter the rate for a date. Participants see the most recent date on each tab. Leave a field blank to leave it unchanged. Saving a date that already exists overwrites it.</p>
       <div class="ratefields">
         <label>Date<input id="rateDate" type="date" value="${todayStr()}"></label>
         <label>Capesize 5TC ($/day)<input id="rateCape" type="text" inputmode="decimal" autocomplete="off"></label>
@@ -769,7 +759,7 @@ function renderAdmin() {
       <div class="adminbtns"><button class="btn ghost" type="button" id="delPartBtn">Delete this participant's data</button></div>
     </div>`;
 
-  for (const id of keep) if (saved[id] != null && $(id)) $(id).value = saved[id];
+  for (const id of keep) if (state.dirty.has(id) && saved[id] != null && $(id)) $(id).value = saved[id];
 }
 
 function setMsg(text, kind = "") {
@@ -827,22 +817,22 @@ async function agree() {
 
 async function save() {
   const r = viewRound();
-  if (!r || r.status !== "open") return;
+  if (!isOpen(r)) { setMsg("The panel is closed, so forecasts can no longer be changed.", "err"); return; }
   const why = $("why").value.trim();
   const payload = [];
   for (const h of HORIZONS) {
-    const raw = $("v" + h).value.trim().replace(/,/g, "");
+    const raw = $("v" + h).value.trim().replace(/[,$\s]/g, "");
     if (raw === "") continue;
     const v = Number(raw);
     if (!Number.isFinite(v) || v <= 0) {
-      setMsg(`The ${h}-month forecast must be a positive number.`, "err");
+      setMsg(`The ${hLabel(h)} forecast must be a positive number.`, "err");
       return;
     }
     payload.push({
       round_id: r.id,
       panelist_id: state.user.id,
       indicator: state.indicator,
-      horizon_months: h,
+      horizon_days: h,
       value: v,
       confidence: Number($("c" + h).value),
       rationale: why || null,
@@ -854,31 +844,39 @@ async function save() {
   $("saveBtn").disabled = true;
   const { error } = await state.client
     .from("delphi_forecasts")
-    .upsert(payload, { onConflict: "round_id,panelist_id,indicator,horizon_months" });
+    .upsert(payload, { onConflict: "round_id,panelist_id,indicator,horizon_days" });
   $("saveBtn").disabled = false;
   if (error) { setMsg("Could not save: " + error.message, "err"); return; }
-  setMsg("Saved. You can revise it until the round closes.", "good");
+  setMsg("Saved. Group results are shown beside each forecast. You can revise at any time until the panel closes.", "good");
   await refresh();
 }
 
-async function openRound() {
+// Opens the panel, or updates its question and closing time. There is only ever one round.
+async function openPanel() {
   const q = $("newQ").value.trim();
-  const next = (state.rounds[0]?.round_number || 0) + 1;
-  let res = await state.client.from("delphi_rounds").update({ status: "closed" }).eq("status", "open");
-  if (res.error) return showError(res.error);
-  res = await state.client.from("delphi_rounds").insert({ round_number: next, question: q || null, status: "open" });
-  if (res.error) return showError(res.error);
-  $("newQ").value = "";
-  state.follow = true;
+  const v = $("closeAt").value;
+  const closes = v ? new Date(v) : null;
+  if (!closes || isNaN(closes) || closes <= new Date()) { setAdminMsg("Choose a closing time in the future.", "err"); return; }
+  const r = viewRound();
+  const fields = { status: "open", question: q || null, closes_at: closes.toISOString() };
+  const res = r
+    ? await state.client.from("delphi_rounds").update(fields).eq("id", r.id)
+    : await state.client.from("delphi_rounds").insert({ round_number: 1, ...fields });
+  if (res.error) { setAdminMsg("Could not save: " + res.error.message, "err"); return; }
+  state.dirty.delete("newQ");
+  state.dirty.delete("closeAt");
   state.entriesKey = "";
+  setAdminMsg(`Panel open until ${fmtDateTime(closes)}.`, "good");
   await refresh();
 }
 
-async function closeRound() {
+async function closePanel() {
   const r = viewRound();
   if (!r) return;
+  if (!confirm("Close the panel now? Participants will no longer be able to change their forecasts.")) return;
   const { error } = await state.client.from("delphi_rounds").update({ status: "closed" }).eq("id", r.id);
-  if (error) return showError(error);
+  if (error) { setAdminMsg("Could not close: " + error.message, "err"); return; }
+  setAdminMsg("Panel closed.", "good");
   await refresh();
 }
 
@@ -886,18 +884,20 @@ async function saveRates() {
   const date = $("rateDate").value;
   if (!date) { setAdminMsg("Choose a date.", "err"); return; }
   const rows = [];
-  for (const [ind_, field] of [["CAPE", "rateCape"], ["PMX", "ratePmx"]]) {
+  for (const [id, field] of [["CAPE", "rateCape"], ["PMX", "ratePmx"]]) {
     const raw = $(field).value.trim().replace(/[,$\s]/g, "");
     if (raw === "") continue;
     const v = Number(raw);
-    if (!Number.isFinite(v) || v <= 0) { setAdminMsg(`The ${indName(ind_)} rate must be a positive number.`, "err"); return; }
-    rows.push({ rate_date: date, indicator: ind_, value: v, updated_at: new Date().toISOString() });
+    if (!Number.isFinite(v) || v <= 0) { setAdminMsg(`The ${indName(id)} rate must be a positive number.`, "err"); return; }
+    rows.push({ rate_date: date, indicator: id, value: v, updated_at: new Date().toISOString() });
   }
   if (!rows.length) { setAdminMsg("Enter at least one rate.", "err"); return; }
   const { error } = await state.client.from("delphi_reference_rates").upsert(rows, { onConflict: "rate_date,indicator" });
   if (error) { setAdminMsg("Could not save: " + error.message, "err"); return; }
   $("rateCape").value = "";
   $("ratePmx").value = "";
+  state.dirty.delete("rateCape");
+  state.dirty.delete("ratePmx");
   setAdminMsg(`Saved rates for ${fmtDate(date)}.`, "good");
   await refresh();
 }
@@ -916,6 +916,7 @@ async function deleteParticipant() {
   const { data, error } = await state.client.rpc("delete_participant", { p_anon_name: name });
   if (error) { setAdminMsg("Could not delete: " + error.message, "err"); return; }
   $("delName").value = "";
+  state.dirty.delete("delName");
   setAdminMsg(`Deleted ${name}: ${data} forecast row${data === 1 ? "" : "s"} and the consent record.`, "good");
   await refresh();
 }
@@ -925,20 +926,20 @@ async function exportCsv() {
   if (!r) return;
   const { data, error } = await state.client
     .from("delphi_forecasts").select("*").eq("round_id", r.id)
-    .order("indicator").order("horizon_months").range(0, 9999);
+    .order("indicator").order("horizon_days").range(0, 9999);
   if (error) return showError(error);
   await loadNames();
   const ids = [...new Set(data.map((d) => d.panelist_id))];
   const who = (pid) => state.names.get(pid) || "P" + (ids.indexOf(pid) + 1);
   const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const lines = [["round", "anonymous_name", "indicator", "horizon_months", "value", "confidence", "rationale", "updated_at"].join(",")];
+  const lines = [["anonymous_name", "indicator", "horizon_days", "value", "confidence", "rationale", "updated_at"].join(",")];
   for (const d of data) {
-    lines.push([r.round_number, who(d.panelist_id), d.indicator, d.horizon_months, d.value, d.confidence, d.rationale, d.updated_at].map(cell).join(","));
+    lines.push([who(d.panelist_id), d.indicator, d.horizon_days, d.value, d.confidence, d.rationale, d.updated_at].map(cell).join(","));
   }
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `delphi_round_${r.round_number}.csv`;
+  a.download = "delphi_forecasts.csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -966,21 +967,15 @@ $("tabs").addEventListener("click", async (e) => {
   try { await loadForecasts(); renderAll(); } catch (err) { showError(err); }
 });
 
-$("roundSel").addEventListener("change", async (e) => {
-  state.viewId = e.target.value;
-  state.follow = state.viewId === state.rounds[0]?.id;
-  state.entriesKey = "";
-  try { await loadForecasts(); renderAll(); } catch (err) { showError(err); }
-});
-
 $("saveBtn").addEventListener("click", save);
 
+$("adminBody").addEventListener("input", (e) => { if (e.target.id) state.dirty.add(e.target.id); });
 $("adminBody").addEventListener("click", (e) => {
   const t = e.target.closest("button");
   if (!t) return;
   setAdminMsg("");
-  if (t.id === "openRoundBtn") openRound();
-  if (t.id === "closeRoundBtn") closeRound();
+  if (t.id === "openPanelBtn") openPanel();
+  if (t.id === "closePanelBtn") closePanel();
   if (t.id === "csvBtn") exportCsv();
   if (t.id === "saveRatesBtn") saveRates();
   if (t.id === "delPartBtn") deleteParticipant();
