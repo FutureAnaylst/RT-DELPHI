@@ -245,7 +245,7 @@
         <span id="returnMsg" role="status"></span>
       </div>
     </div>
-    <p>Please read the following before you take part.</p>
+    <p>I am very grateful to you for taking the time to consider taking part. Please read the following before you take part.</p>
     <ol>
       <li>This study is researching the effectiveness of a judgemental approach in forecasting future freight rates in the Dry Bulk sector.</li>
       <li>Taking part is entirely voluntary. You can stop at any time, and your responses can be deleted if you ask. To do this you must remember the anonymous name you are given after you agree below.</li>
@@ -272,7 +272,7 @@
   <!-- Step 2: about you -->
   <section class="gate" id="profile" aria-labelledby="profileH" hidden>
     <h2 id="profileH">About you</h2>
-    <p>Three quick questions before you start. Your answers are anonymous. Other participants never see them, only the average experience level of the panel.</p>
+    <p>I am very grateful to you for taking the time to take part. Here are three quick questions before you start. Your answers are anonymous. Other participants never see them, only the average experience level of the panel.</p>
 
     <div class="q">
       <label for="pRole">What is your role?</label>
@@ -308,7 +308,7 @@
   <!-- Step 3: instructions -->
   <section class="gate" id="instr" aria-labelledby="instrH" hidden>
     <h2 id="instrH">How the panel works</h2>
-    <p>You will give your own forecasts of two dry bulk freight rates, then see how the group compares. There are no right or wrong answers, so use your own judgement.</p>
+    <p>I am very grateful to you for taking the time to take part. You will give your own forecasts of two dry bulk freight rates, then see how the group compares. There are no right or wrong answers, so use your own judgement.</p>
 
     <div class="namebox">
       Your anonymous name
@@ -320,7 +320,7 @@
     <p>This webpage is open for one week. There is a single round, so you can take part at any point during that week and come back as often as you like. <span id="closeWhen"></span></p>
 
     <h3>Give your forecasts</h3>
-    <p>You forecast two rates, Capesize 5TC and Panamax 5TC. For each one, give the rate you expect 2 weeks from now and 1 month from now, in US dollars per day. Enter the rate itself, not the change. For every forecast, say how sure you are, from 1 (mostly a guess) to 5 (very high), and for each rate write a short note on what is driving your view. You need to complete all four forecasts, then press "Submit my forecasts".</p>
+    <p>You forecast two rates, Capesize 5TC and Panamax 5TC. For each one, give the rate you expect 2 weeks from now and 1 month from now, in US dollars per day. Enter the rate itself, not the change. For every forecast, say how sure you are, from 1 (mostly a guess) to 5 (very high), and for each rate you can write a short note on what is driving your view (optional). You need to complete all four forecasts, then press "Submit my forecasts".</p>
 
     <h3>Latest market rates</h3>
     <p>Each rate comes with the most recent market rate and the date it applies to. It is there for reference, and a dashed line on the group charts marks it.</p>
@@ -370,7 +370,7 @@
     </div>
 
     <div class="submit">
-      <label for="why">Your reasoning</label>
+      <label for="why">Your reasoning (optional)</label>
       <textarea id="why" placeholder="What is driving your view? Supply, demand, port congestion, seasonality, fuel costs..."></textarea>
       <div class="actions">
         <button class="btn" id="saveBtn" type="button">Save my revision</button>
@@ -666,7 +666,8 @@ function renderForecastTab() {
     box.innerHTML = `
       <section class="fsec">
         <h2>Your forecasts are submitted</h2>
-        <p>The group results are now open on the "Group results and revisions" tab. ${isOpen(r) ? "You can revise your forecasts there at any time until the panel closes." : "The panel is closed, so forecasts can no longer be changed."}</p>
+        <p>Thank you very much for taking the time to take part. I am very grateful for your contribution.</p>
+        <p style="margin-top:8px">The group results are now open on the "Group results and revisions" tab. ${isOpen(r) ? "You can revise your forecasts there at any time until the panel closes." : "The panel is closed, so forecasts can no longer be changed."}</p>
         ${INDICATORS.map((i) => `
           <h3 style="margin-top:18px">${esc(i.name)}</h3>
           <ul class="mylist">${HORIZONS.map((h) => { const m = myRowIH(i.id, h); return `<li>${hLabel(h)}: <strong>${fmt(Number(m.value), i)}/day</strong>, confidence ${m.confidence} of 5</li>`; }).join("")}</ul>`).join("")}
@@ -707,7 +708,7 @@ function renderForecastTab() {
           }).join("")}
         </div>
         <div class="why">
-          <label for="fw_${i.id}">Your reasoning for ${esc(i.name)}</label>
+          <label for="fw_${i.id}">Your reasoning for ${esc(i.name)} (optional)</label>
           <textarea id="fw_${i.id}" placeholder="What is driving your view? Supply, demand, port congestion, seasonality, fuel costs..." ${locked ? "disabled" : ""}>${esc(why)}</textarea>
         </div>
       </section>`;
@@ -738,7 +739,7 @@ function shareHTML() {
   return `
     <section class="sharebox" aria-labelledby="shareH">
       <h2 id="shareH">Invite others to take part</h2>
-      <p>The more informed forecasters take part, the more useful the group results become. If you know people in the shipping industry whose view would add value, please pass on the link.${esc(closes)}</p>
+      <p>Thank you again for your time. The more informed forecasters take part, the more useful the group results become. If you know people in the shipping industry whose view would add value, please pass on the link.${esc(closes)}</p>
       <div class="sharerow">
         <input type="text" readonly value="${esc(url)}" aria-label="Link to share" onfocus="this.select()">
         <button class="btn" type="button" data-copy>Copy link</button>
