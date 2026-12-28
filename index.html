@@ -189,7 +189,8 @@
   .tags .mine { color: var(--mark); font-weight: 600; }
 
   /* Facilitator */
-  details.admin { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; max-width: 760px; }
+  details.admin { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; }
+  #adminBody { max-width: 760px; }
   details.admin summary { cursor: pointer; font-weight: 600; }
   details.admin p { color: var(--muted); font-size: .92rem; }
   code { background: #dbe6e9; padding: 2px 6px; border-radius: 3px; font-size: .88em; overflow-wrap: anywhere; }
@@ -206,6 +207,26 @@
   .ratelist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
   .ratelist .linkbtn { color: #a62f1a; }
 
+  /* Live monitor (facilitator) */
+  .monitor { margin: 16px 0 8px; }
+  .monhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+  .monhead h3 { font: 600 1.35rem/1.2 var(--head); margin: 0; }
+  .monhead label { display: inline-flex; gap: 8px; align-items: center; font-size: .92rem; color: var(--ink); cursor: pointer; }
+  .monhead .live { color: var(--muted); font-size: .88rem; display: inline-flex; align-items: center; gap: 6px; }
+  .monhead .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--stbd); box-shadow: 0 0 0 3px rgba(31, 138, 91, .22); }
+  .monitor h4 { font: 600 1.1rem/1.2 var(--head); margin: 26px 0 8px; }
+  .moncards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .moncard { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--teal); padding: 10px 12px; }
+  .moncard .n { font: 700 1.9rem/1.1 var(--head); font-variant-numeric: tabular-nums; }
+  .moncard .l { font-size: .82rem; color: var(--muted); }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+  table.mon { border-collapse: collapse; width: 100%; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  table.mon th, table.mon td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.mon th { background: var(--panel); font-weight: 600; color: var(--ink); position: sticky; top: 0; }
+  table.mon th:first-child, table.mon td:first-child, table.mon .l { text-align: left; }
+  table.mon td.txt { text-align: left; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+  table.mon tr.test td { color: var(--muted); font-style: italic; }
+  .monnote { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
   .banner { margin: 32px 0; padding: 18px 20px; background: var(--panel); border-left: 4px solid var(--mark); max-width: 70ch; }
   .banner h2 { margin-top: 0; font-size: 1.15rem; }
 
@@ -396,6 +417,14 @@
 
   <details class="admin" id="adminBox" hidden>
     <summary id="adminSummary">Facilitator setup</summary>
+    <div class="monitor" id="monitor" hidden>
+      <div class="monhead">
+        <h3>Live monitor</h3>
+        <span class="live" id="monUpdated"></span>
+        <label><input type="checkbox" id="monTest"> Include generated test responses</label>
+      </div>
+      <div id="monBody"></div>
+    </div>
     <div id="adminBody"></div>
     <p id="adminMsg" role="status"></p>
   </details>
@@ -518,6 +547,11 @@ const state = {
   rates: [],           // latest market rates, newest date first
   settings: {},        // facilitator settings: share_url, share_message
   names: new Map(),    // facilitator only: panelist_id -> anonymous name
+  consents: [],        // facilitator only: every consent record
+  monTest: false,      // live monitor: include generated test responses
+  monGroup: "job_role", // live monitor: how the averages are grouped
+  monKey: "",
+  adminAutoOpened: false,
   indicator: INDICATORS[0].id,
   entriesKey: "",
   adminKey: "",
@@ -606,8 +640,9 @@ async function loadSettings() {
 }
 
 async function loadNames() {
-  if (!state.isAdmin) { state.names = new Map(); state.profiles = new Map(); return; }
-  const { data } = await state.client.from("delphi_consents").select("panelist_id, anon_name");
+  if (!state.isAdmin) { state.names = new Map(); state.profiles = new Map(); state.consents = []; return; }
+  const { data } = await state.client.from("delphi_consents").select("panelist_id, anon_name, consented_at");
+  state.consents = data || [];
   state.names = new Map((data || []).map((d) => [d.panelist_id, d.anon_name]));
   const { data: pr } = await state.client.from("delphi_participants").select("*");
   state.profiles = new Map((pr || []).map((d) => [d.panelist_id, d]));
@@ -651,6 +686,7 @@ function renderAll() {
   renderReasons();
   const sh = canSee() ? shareHTML() : "";
   if (sh !== state.shareKey) { state.shareKey = sh; $("shareSlot").innerHTML = sh; }
+  renderMonitor();
   renderAdmin();
 }
 
@@ -987,6 +1023,134 @@ function renderReasons() {
 
 // Placeholder for the generator fields: the latest market rate, if there is one.
 const genHint = (id) => { const lr = latestRate(id); return lr ? Math.round(Number(lr.value)) : ""; };
+
+// ---------- Live monitor (facilitator) ----------
+function summarise(vals) {
+  const a = vals.filter((v) => Number.isFinite(v)).sort((x, y) => x - y);
+  const n = a.length;
+  if (!n) return null;
+  const mean = a.reduce((s, v) => s + v, 0) / n;
+  const sd = n > 1 ? Math.sqrt(a.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1)) : null;
+  return { n, mean, sd, med: quantile(a, 0.5), q1: quantile(a, 0.25), q3: quantile(a, 0.75), min: a[0], max: a[n - 1] };
+}
+const money = (v) => (v == null ? "-" : "$" + nf.format(v));
+const shortTime = (s) => new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const expLabel = (code) => (EXPERIENCE.find((e) => e[0] === code) || [])[1] || "";
+const roleText = (p) => (!p ? "Not answered" : p.job_role === "other" ? `Other: ${p.job_role_other || ""}` : ROLE_LABEL[p.job_role] || "");
+
+function renderMonitor() {
+  const box = $("monitor");
+  box.hidden = !state.isAdmin;
+  if (!state.isAdmin) return;
+  if (!state.adminAutoOpened) { $("adminBox").open = true; state.adminAutoOpened = true; }
+  $("monTest").checked = state.monTest;
+
+  const incl = state.monTest;
+  const rows = incl ? state.rows : state.rows.filter((x) => !x.is_synthetic);
+  const cells = INDICATORS.flatMap((i) => HORIZONS.map((h) => ({ i, h })));
+  const byP = new Map();
+  for (const x of rows) { if (!byP.has(x.panelist_id)) byP.set(x.panelist_id, []); byP.get(x.panelist_id).push(x); }
+  const isFull = (list) => new Set(list.map((x) => `${x.indicator}|${x.horizon_days}`)).size === cells.length;
+  const realIds = new Set(state.rows.filter((x) => !x.is_synthetic).map((x) => x.panelist_id));
+  const testIds = new Set(state.rows.filter((x) => x.is_synthetic).map((x) => x.panelist_id));
+  const consented = state.consents.length;
+  const aboutYou = state.consents.filter((c) => state.profiles.has(c.panelist_id)).length;
+  // The progress cards always count real participants only; the tables below follow the test toggle.
+  const byReal = new Map();
+  for (const x of state.rows) if (!x.is_synthetic) { if (!byReal.has(x.panelist_id)) byReal.set(x.panelist_id, []); byReal.get(x.panelist_id).push(x); }
+  const complete = [...byReal.values()].filter(isFull).length;
+  const partial = byReal.size - complete;
+  const notStarted = state.consents.filter((c) => !realIds.has(c.panelist_id)).length;
+  const pct = consented ? Math.round((complete / consented) * 100) : 0;
+  const card = (n, l) => `<div class="moncard"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+
+  // Averages for every rate and horizon
+  const statRows = cells.map(({ i, h }) => {
+    const list = rows.filter((x) => x.indicator === i.id && x.horizon_days === h);
+    const st = summarise(list.map((x) => Number(x.value)));
+    const conf = list.length ? (list.reduce((s, x) => s + (x.confidence || 0), 0) / list.length).toFixed(1) : "-";
+    const lr = latestRate(i.id);
+    const ref = lr ? Number(lr.value) : null;
+    const diff = st && ref ? ((st.mean - ref) / ref) * 100 : null;
+    return `<tr><td class="l">${esc(i.name)}</td><td class="l">${hLabel(h)}</td><td>${st ? st.n : 0}</td><td><strong>${st ? money(st.mean) : "-"}</strong></td><td>${st ? money(st.med) : "-"}</td>
+      <td>${st ? `${money(st.q1)} to ${money(st.q3)}` : "-"}</td><td>${st ? `${money(st.min)} to ${money(st.max)}` : "-"}</td><td>${st && st.sd != null ? money(st.sd) : "-"}</td>
+      <td>${conf}</td><td>${money(ref)}</td><td>${diff == null ? "-" : (diff > 0 ? "+" : "") + diff.toFixed(1) + "%"}</td></tr>`;
+  }).join("");
+
+  // Averages by group
+  const key = state.monGroup;
+  const groupOf = (pid) => {
+    const p = state.profiles.get(pid);
+    if (!p) return "Not answered";
+    return key === "job_role" ? ROLE_LABEL[p.job_role] || "" : key === "experience" ? expLabel(p.experience) : p.country;
+  };
+  const groups = new Map();
+  for (const [pid, list] of byP) {
+    const g = groupOf(pid);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(...list.map((x) => ({ ...x, pid })));
+  }
+  let order = [...groups.keys()];
+  if (key === "experience") order.sort((a, b) => EXPERIENCE.findIndex((e) => e[1] === a) - EXPERIENCE.findIndex((e) => e[1] === b));
+  else order.sort((a, b) => new Set(groups.get(b).map((x) => x.pid)).size - new Set(groups.get(a).map((x) => x.pid)).size || a.localeCompare(b));
+  const groupRows = order.map((g) => {
+    const list = groups.get(g);
+    const cols = cells.map(({ i, h }) => {
+      const st = summarise(list.filter((x) => x.indicator === i.id && x.horizon_days === h).map((x) => Number(x.value)));
+      return `<td>${st ? money(st.mean) : "-"}</td>`;
+    }).join("");
+    return `<tr><td class="l">${esc(g)}</td><td>${new Set(list.map((x) => x.pid)).size}</td>${cols}</tr>`;
+  }).join("");
+
+  // Every response
+  const people = [...byP.entries()].map(([pid, list]) => ({
+    pid, list, at: Math.max(...list.map((x) => new Date(x.updated_at).getTime())), test: list.some((x) => x.is_synthetic),
+  })).sort((a, b) => b.at - a.at);
+  const val = (list, i, h) => { const m = list.find((x) => x.indicator === i && x.horizon_days === h); return m ? money(Number(m.value)) : "-"; };
+  const why = (list, i) => (list.find((x) => x.indicator === i && x.rationale) || {}).rationale || "";
+  const respRows = people.map(({ pid, list, at, test }) => {
+    const p = state.profiles.get(pid);
+    const conf = (list.reduce((s, x) => s + (x.confidence || 0), 0) / list.length).toFixed(1);
+    const name = (test ? "TEST-" : "") + (state.names.get(pid) || pid.slice(0, 6));
+    return `<tr class="${test ? "test" : ""}"><td class="l">${esc(name)}</td><td class="l">${esc(roleText(p))}</td><td class="l">${esc(p ? expLabel(p.experience) : "")}</td><td class="l">${esc(p?.country || "")}</td>
+      ${cells.map(({ i, h }) => `<td>${val(list, i.id, h)}</td>`).join("")}<td>${conf}</td><td>${isFull(list) ? "Yes" : "No"}</td><td class="l">${shortTime(new Date(at).toISOString())}</td>
+      ${INDICATORS.map((i) => `<td class="txt" title="${esc(why(list, i.id))}">${esc(why(list, i.id))}</td>`).join("")}</tr>`;
+  }).join("");
+
+  const groupHead = cells.map(({ i, h }) => `<th>${esc(i.name.split(" ")[0])} ${hLabel(h)}</th>`).join("");
+  const html = `
+    <div class="moncards">
+      ${card(consented, "Agreed to take part")}
+      ${card(aboutYou, "Completed About you")}
+      ${card(complete, `Submitted all four forecasts${consented ? ` (${pct}% of those who agreed)` : ""}`)}
+      ${card(partial, "Started but not finished")}
+      ${card(notStarted, "Agreed, no forecast yet")}
+      ${testIds.size ? card(testIds.size, incl ? "Generated test responses (included in the tables)" : "Generated test responses (hidden from the tables)") : ""}
+    </div>
+    <p class="monnote">Counts include your own responses if you took part as a participant.</p>
+
+    <h4>Averages by rate and horizon</h4>
+    <div class="tablewrap"><table class="mon">
+      <thead><tr><th class="l">Rate</th><th class="l">Horizon</th><th>Responses</th><th>Average</th><th>Median</th><th>Middle half</th><th>Lowest to highest</th><th>Std dev</th><th>Avg. confidence</th><th>Latest market rate</th><th>Average vs latest</th></tr></thead>
+      <tbody>${statRows}</tbody>
+    </table></div>
+
+    <h4>Averages by
+      <select id="monGroup" aria-label="Group averages by">
+        <option value="job_role" ${key === "job_role" ? "selected" : ""}>role</option>
+        <option value="experience" ${key === "experience" ? "selected" : ""}>experience</option>
+        <option value="country" ${key === "country" ? "selected" : ""}>country</option>
+      </select>
+    </h4>
+    ${groupRows ? `<div class="tablewrap"><table class="mon"><thead><tr><th class="l">Group</th><th>Panelists</th>${groupHead}</tr></thead><tbody>${groupRows}</tbody></table></div>` : `<p class="monnote">No forecasts yet.</p>`}
+
+    <h4>All responses</h4>
+    ${respRows ? `<div class="tablewrap"><table class="mon"><thead><tr><th class="l">Participant</th><th class="l">Role</th><th class="l">Experience</th><th class="l">Country</th>${groupHead}<th>Avg. confidence</th><th>All four?</th><th class="l">Last updated</th><th class="l">Capesize reasoning</th><th class="l">Panamax reasoning</th></tr></thead><tbody>${respRows}</tbody></table></div>
+    <p class="monnote">Each participant's latest saved forecast. Revisions replace the earlier value. Hover over a reasoning cell to read all of it. Updates live as people respond.</p>` : `<p class="monnote">No forecasts yet.</p>`}`;
+
+  if (html !== state.monKey) { state.monKey = html; $("monBody").innerHTML = html; }
+  $("monUpdated").textContent = "Live, updated " + new Date().toLocaleTimeString("en-GB");
+}
 
 function renderAdmin() {
   const box = $("adminBox");
@@ -1582,6 +1746,10 @@ document.addEventListener("click", (e) => {
 $("adminBody").addEventListener("change", (e) => {
   if (e.target.id === "peekBox") { state.peek = e.target.checked; refresh(); }
 });
+$("monTest").addEventListener("change", (e) => { state.monTest = e.target.checked; renderMonitor(); });
+$("monBody").addEventListener("change", (e) => {
+  if (e.target.id === "monGroup") { state.monGroup = e.target.value; renderMonitor(); }
+});
 $("adminBody").addEventListener("input", (e) => { if (e.target.id) state.dirty.add(e.target.id); });
 $("adminBody").addEventListener("click", (e) => {
   const t = e.target.closest("button");
@@ -1625,6 +1793,12 @@ async function init() {
       .on("postgres_changes", { event: "*", schema: "public", table: "delphi_reference_rates" }, soon)
       .on("postgres_changes", { event: "*", schema: "public", table: "delphi_share_settings" }, soon)
       .subscribe();
+    if (state.isAdmin) {
+      state.client.channel("delphi-admin-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "delphi_consents" }, soon)
+        .on("postgres_changes", { event: "*", schema: "public", table: "delphi_participants" }, soon)
+        .subscribe();
+    }
     setInterval(refresh, POLL_SECONDS * 1000);
   } catch (e) {
     showError(e);
