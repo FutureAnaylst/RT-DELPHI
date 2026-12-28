@@ -75,6 +75,10 @@
   .q > label, .q > legend { display: block; font-weight: 600; margin: 0 0 6px; padding: 0; }
   .q select, .q input.txt { display: block; width: 100%; max-width: 360px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
   .q .opt { margin: 6px 0; }
+  .returnbox { margin: 12px 0 0; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--teal); max-width: 64ch; }
+  .returnbox label { display: block; font-weight: 600; margin: 0 0 6px; }
+  .returnbox input.txt { display: block; width: 100%; max-width: 240px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; letter-spacing: .04em; text-transform: uppercase; }
+  .returning { margin: 0 0 14px; }
   .ptabs { margin-top: 28px; gap: 4px 28px; }
   .ptabs .tab { font-size: 1.05rem; }
   #rTab > .tabs { margin-top: 22px; }
@@ -161,9 +165,9 @@
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
   .btn.ghost:hover { background: #dbe6e9; }
-  #msg, #fMsg, #adminMsg, #gateMsg, #profileMsg { font-size: .95rem; }
-  #msg.err, #fMsg.err, #adminMsg.err, #gateMsg.err, #profileMsg.err { color: #a62f1a; font-weight: 500; }
-  #msg.good, #fMsg.good, #adminMsg.good, #gateMsg.good, #profileMsg.good { color: var(--ok); font-weight: 500; }
+  #msg, #fMsg, #adminMsg, #gateMsg, #profileMsg, #returnMsg { font-size: .95rem; }
+  #msg.err, #fMsg.err, #adminMsg.err, #gateMsg.err, #profileMsg.err, #returnMsg.err { color: #a62f1a; font-weight: 500; }
+  #msg.good, #fMsg.good, #adminMsg.good, #gateMsg.good, #profileMsg.good, #returnMsg.good { color: var(--ok); font-weight: 500; }
 
   h2 { font: 600 1.3rem/1.2 var(--head); margin: 48px 0 6px; }
   .reasons { margin: 12px 0 0; padding: 0; list-style: none; max-width: 760px; }
@@ -219,6 +223,15 @@
   <!-- Step 1: informed consent -->
   <section class="gate" id="consent" aria-labelledby="consentH" hidden>
     <h2 id="consentH">Information and consent</h2>
+    <p class="returning">Already taking part? <button class="linkbtn" id="returnBtn" type="button">Log back in with your anonymous name</button></p>
+    <div class="returnbox" id="returnBox" hidden>
+      <label for="returnName">Your anonymous name</label>
+      <input class="txt" id="returnName" type="text" placeholder="P-XXXXX" autocomplete="off" maxlength="12">
+      <div class="actions">
+        <button class="btn" id="returnGo" type="button">Log back in</button>
+        <span id="returnMsg" role="status"></span>
+      </div>
+    </div>
     <p>Please read the following before you take part.</p>
     <ol>
       <li>This study is researching the effectiveness of a judgemental approach in forecasting future freight rates in the Dry Bulk sector.</li>
@@ -287,7 +300,7 @@
     <div class="namebox">
       Your anonymous name
       <strong id="instrName"></strong>
-      <span style="font-size:.9rem;color:var(--muted)">Write this down. You need it if you ask for your responses to be deleted. It is also shown at the top of the panel page.</span>
+      <span style="font-size:.9rem;color:var(--muted)">Write this down. You need it to log back in if you are ever logged out, and if you ask for your responses to be deleted. It is also shown at the top of the panel page.</span>
     </div>
 
     <h3>How long it is open</h3>
@@ -304,6 +317,9 @@
 
     <h3>Revise your forecasts</h3>
     <p class="keynote"><strong>After you see the group results and reasoning, you can revise your forecasts straight away, or at ANY time during the week the page is open.</strong> Make your revisions on the same tab. Your latest saved forecast replaces the previous one.</p>
+
+    <h3>If you are logged out</h3>
+    <p>You should stay logged in on the same browser. If you are ever logged out, for example if you clear your browser data, use a private window or switch to another device, open this page and choose "Log back in with your anonymous name" at the top of the first screen. Enter your anonymous name and your forecasts will be there. Keep your name private, because anyone who has it can log in as you.</p>
 
     <div class="actions">
       <button class="btn" id="startBtn" type="button">Start forecasting</button>
@@ -415,7 +431,7 @@ const indName = (id) => INDICATORS.find((i) => i.id === id)?.name || id;
 // "2026-12-28" -> "28 Dec 2026"
 const fmtDate = (s) => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 // ISO timestamp -> "4 Jan 2027, 18:00" in the viewer's time zone
-const fmtDateTime = (s) => new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmtDateTime = (s) => new Date(s).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 const pad2 = (n) => String(n).padStart(2, "0");
 const todayStr = () => {
   const d = new Date();
@@ -686,7 +702,7 @@ function renderHeader(st) {
   const r = viewRound();
   const open = isOpen(r);
   const st$ = $("status");
-  $("roundbox").hidden = !(st === "panel" && r);
+  $("roundbox").hidden = !r;
   $("question").hidden = !(st === "panel" && r && r.question);
   $("question").textContent = r?.question || "";
   $("app").hidden = !(st === "panel" && r);
@@ -912,7 +928,7 @@ function renderAdmin() {
         <input type="checkbox" id="peekBox" ${state.peek ? "checked" : ""} style="margin-top:4px">
         <span>Preview group results without submitting forecasts. Off by default, so you see exactly what participants see.</span>
       </label>
-      <p><strong>${esc(statusLine)}</strong> Participants can save and revise forecasts until it closes. After the closing time the page locks automatically.</p>
+      <p><strong>${esc(statusLine)}</strong> The closing time is shown next to "Open" at the top of the page. Participants can save and revise forecasts until it closes, and after that the page locks automatically.</p>
       <label for="newQ" class="lbl" style="font-weight:600;color:var(--ink);font-size:1rem;margin-bottom:6px">Question or instructions shown at the top (optional)</label>
       <textarea id="newQ" placeholder="e.g. Forecast the average for the month, not the end-of-month spot level.">${esc(r?.question || "")}</textarea>
       <div class="ratefields" style="max-width:320px">
@@ -1031,6 +1047,43 @@ function profileValues() {
 function profileReady() {
   const v = profileValues();
   return !!v.role && (v.role !== "other" || !!v.other) && !!v.experience && !!v.country;
+}
+
+// Turns "abc12", "ABC12" or "P-abc12" into "P-ABC12".
+function normName(raw) {
+  let v = raw.trim().toUpperCase().replace(/\s+/g, "");
+  if (/^[A-Z0-9]{5}$/.test(v)) v = "P-" + v;
+  return v;
+}
+
+function setReturnMsg(text, kind = "") {
+  const m = $("returnMsg");
+  m.textContent = text;
+  m.className = kind;
+}
+
+// Log back in: move the named participant's data onto this browser's anonymous user.
+async function logBack() {
+  const name = normName($("returnName").value);
+  if (!name) { setReturnMsg("Enter your anonymous name.", "err"); return; }
+  const btn = $("returnGo");
+  btn.disabled = true;
+  setReturnMsg("");
+  const { error } = await state.client.rpc("claim_participant", { p_anon_name: name });
+  btn.disabled = false;
+  if (error) {
+    setReturnMsg(/No participant found/i.test(error.message)
+      ? "We could not find that anonymous name. Check it and try again."
+      : "Could not log in: " + error.message, "err");
+    return;
+  }
+  $("returnName").value = "";
+  state.showInstr = false;
+  state.tabSet = false;
+  state.fKey = "";
+  state.entriesKey = "";
+  await refresh();
+  window.scrollTo({ top: 0 });
 }
 
 async function saveProfile() {
@@ -1278,6 +1331,9 @@ document.querySelectorAll('input[name="consent"]').forEach((el) => el.addEventLi
   setGateMsg("");
 }));
 $("agreeBtn").addEventListener("click", agree);
+$("returnBtn").addEventListener("click", () => { $("returnBox").hidden = !$("returnBox").hidden; if (!$("returnBox").hidden) $("returnName").focus(); });
+$("returnGo").addEventListener("click", logBack);
+$("returnName").addEventListener("keydown", (e) => { if (e.key === "Enter") logBack(); });
 
 // "About you" form
 $("pExp").innerHTML = `<option value="">Select...</option>` + EXPERIENCE.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
@@ -1344,7 +1400,7 @@ async function init() {
     return;
   }
   try {
-    state.client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    state.client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
     let { data: { session } } = await state.client.auth.getSession();
     if (!session) {
       const { data, error } = await state.client.auth.signInAnonymously();
