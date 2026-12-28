@@ -75,6 +75,15 @@
   .q > label, .q > legend { display: block; font-weight: 600; margin: 0 0 6px; padding: 0; }
   .q select, .q input.txt { display: block; width: 100%; max-width: 360px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
   .q .opt { margin: 6px 0; }
+  .ptabs { margin-top: 28px; gap: 4px 28px; }
+  .ptabs .tab { font-size: 1.05rem; }
+  #rTab > .tabs { margin-top: 22px; }
+  .fsec { margin-top: 32px; padding-top: 4px; max-width: 760px; }
+  .fsec h2 { margin: 0 0 4px; }
+  .fsec h3 { font: 600 1.15rem/1.2 var(--head); margin: 0 0 12px; }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 28px; margin-top: 16px; }
+  .fsec .why label { display: block; font-weight: 600; margin: 20px 0 6px; }
+  .mylist { margin: 0 0 14px; padding-left: 1.2em; font-variant-numeric: tabular-nums; }
   .keynote { margin: 14px 0 0; padding: 16px 18px; background: #fff; border: 1px solid var(--teal); border-left-width: 6px; max-width: 66ch; font-size: 1.1rem; line-height: 1.5; }
   .keynote strong { font-weight: 700; }
 
@@ -152,9 +161,9 @@
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
   .btn.ghost:hover { background: #dbe6e9; }
-  #msg, #adminMsg, #gateMsg, #profileMsg { font-size: .95rem; }
-  #msg.err, #adminMsg.err, #gateMsg.err, #profileMsg.err { color: #a62f1a; font-weight: 500; }
-  #msg.good, #adminMsg.good, #gateMsg.good, #profileMsg.good { color: var(--ok); font-weight: 500; }
+  #msg, #fMsg, #adminMsg, #gateMsg, #profileMsg { font-size: .95rem; }
+  #msg.err, #fMsg.err, #adminMsg.err, #gateMsg.err, #profileMsg.err { color: #a62f1a; font-weight: 500; }
+  #msg.good, #fMsg.good, #adminMsg.good, #gateMsg.good, #profileMsg.good { color: var(--ok); font-weight: 500; }
 
   h2 { font: 600 1.3rem/1.2 var(--head); margin: 48px 0 6px; }
   .reasons { margin: 12px 0 0; padding: 0; list-style: none; max-width: 760px; }
@@ -255,7 +264,7 @@
     </div>
 
     <div class="q">
-      <label for="pExp">How much experience do you have in the dry bulk freight market?</label>
+      <label for="pExp">How much experience do you have in the shipping industry?</label>
       <select id="pExp"></select>
     </div>
 
@@ -285,16 +294,16 @@
     <p>This webpage is open for one week. There is a single round, so you can take part at any point during that week and come back as often as you like. <span id="closeWhen"></span></p>
 
     <h3>Give your forecasts</h3>
-    <p>There are two tabs, Capesize 5TC and Panamax 5TC. On each, forecast the rate you expect 2 weeks from now and 1 month from now, in US dollars per day. Enter the rate itself, not the change. Then say how sure you are, from 1 (mostly a guess) to 5 (very high), and write a short note on what is driving your view. Press "Save my forecast" on each tab. You do not have to complete every horizon, but the more you do the more useful your results will be.</p>
+    <p>You forecast two rates, Capesize 5TC and Panamax 5TC. For each one, give the rate you expect 2 weeks from now and 1 month from now, in US dollars per day. Enter the rate itself, not the change. For every forecast, say how sure you are, from 1 (mostly a guess) to 5 (very high), and for each rate write a short note on what is driving your view. You need to complete all four forecasts, then press "Submit my forecasts".</p>
 
     <h3>Latest market rates</h3>
-    <p>Each tab shows the most recent market rate and the date it applies to. It is there for reference, and a dashed line on the group charts marks it.</p>
+    <p>Each rate comes with the most recent market rate and the date it applies to. It is there for reference, and a dashed line on the group charts marks it.</p>
 
     <h3>See the group so far</h3>
-    <p>Once you have saved a forecast, you will see the group results for that rate and time horizon. These are the average and median of everyone's forecasts so far, the average experience level of the panelists behind them, the range covered by the middle half of the panel, and each panelist's forecast as a dot, with yours in red. You will also see the reasoning other panelists have written, without names. The results update live as more people take part, so they show the group so far, not a final answer.</p>
+    <p>As soon as you submit, a new tab called "Group results and revisions" opens. For each rate and time horizon it shows the average and median of everyone's forecasts so far, the average experience level of the panelists behind them, the range covered by the middle half of the panel, and each panelist's forecast as a dot, with yours in red. It also shows the reasoning other panelists have written, without names. The results update live as more people take part, so they show the group so far, not a final answer.</p>
 
     <h3>Revise your forecasts</h3>
-    <p class="keynote"><strong>After you see the group results and reasoning, you can revise your forecasts straight away, or at ANY time during the week the page is open.</strong> Your latest saved forecast replaces the previous one.</p>
+    <p class="keynote"><strong>After you see the group results and reasoning, you can revise your forecasts straight away, or at ANY time during the week the page is open.</strong> Make your revisions on the same tab. Your latest saved forecast replaces the previous one.</p>
 
     <div class="actions">
       <button class="btn" id="startBtn" type="button">Start forecasting</button>
@@ -305,6 +314,13 @@
 
   <!-- Step 4: the panel -->
   <div id="app" hidden>
+    <nav class="tabs ptabs" id="ptabs" role="tablist" aria-label="Section" hidden></nav>
+
+    <!-- Before submitting: give your forecasts -->
+    <div id="fTab"></div>
+
+    <!-- After submitting: group results, reasoning and revisions -->
+    <div id="rTab" hidden>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Freight indicator"></nav>
     <p class="unitnote" id="unitnote"></p>
     <div class="refbox" id="refbox" hidden></div>
@@ -323,7 +339,7 @@
       <label for="why">Your reasoning</label>
       <textarea id="why" placeholder="What is driving your view? Supply, demand, port congestion, seasonality, fuel costs..."></textarea>
       <div class="actions">
-        <button class="btn" id="saveBtn" type="button">Save my forecast</button>
+        <button class="btn" id="saveBtn" type="button">Save my revision</button>
         <span id="msg" role="status"></span>
       </div>
     </div>
@@ -331,6 +347,7 @@
     <h2>Panel reasoning</h2>
     <p class="unitnote" style="margin-top:0">Shared without names. Newest first.</p>
     <ul class="reasons" id="reasons"></ul>
+    </div>
   </div>
 
   <div id="setup" class="banner" hidden>
@@ -447,6 +464,9 @@ const state = {
   indicator: INDICATORS[0].id,
   entriesKey: "",
   adminKey: "",
+  tab: "forecast",     // which panel tab is showing: forecast | results
+  tabSet: false,       // starting tab has been chosen
+  fKey: "",
   peek: false,         // facilitator preview: show group results without submitting
   dirty: new Set(),    // facilitator fields the facilitator has typed in
 };
@@ -456,10 +476,13 @@ const viewRound = () => state.rounds[0] || null;
 const isOpen = (r) => !!r && r.status === "open" && (!r.closes_at || new Date(r.closes_at) > new Date());
 const latestRate = (id) => state.rates.find((r) => r.indicator === id) || null;
 const stage = () => (!state.consent ? "consent" : !state.profile ? "profile" : state.showInstr ? "instructions" : "panel");
-// Group results for a horizon are only shown once the viewer has saved their own forecast for it.
+const myRowIH = (id, h) => state.rows.find((x) => x.panelist_id === state.user.id && x.indicator === id && x.horizon_days === h);
+const myRow = (h) => myRowIH(state.indicator, h);
+// A participant has submitted once they hold a forecast for every rate and horizon.
+const submitted = () => INDICATORS.every((i) => HORIZONS.every((h) => myRowIH(i.id, h)));
+// Group results and reasoning are only shown after submitting.
 // The facilitator can switch on a preview in the Facilitator tools.
-const canSee = (h) => !!myRow(h) || (state.isAdmin && state.peek);
-const myRow = (h) => state.rows.find((x) => x.panelist_id === state.user.id && x.horizon_days === h);
+const canSee = () => submitted() || (state.isAdmin && state.peek);
 
 async function loadConsent() {
   const { data, error } = await state.client.from("delphi_consents").select("*").eq("panelist_id", state.user.id).maybeSingle();
@@ -481,12 +504,11 @@ async function loadRounds() {
 
 async function loadForecasts() {
   const r = viewRound();
-  if (!r) { state.rows = []; return; }
+  if (!r) { state.rows = []; state.exp = {}; return; }
   const { data, error } = await state.client
     .from("delphi_forecasts")
     .select("*")
     .eq("round_id", r.id)
-    .eq("indicator", state.indicator)
     .range(0, 9999);
   if (error) throw error;
   state.rows = data || [];
@@ -495,15 +517,20 @@ async function loadForecasts() {
 
 // Average experience of the panelists behind each horizon. Only asked for horizons
 // the participant has already saved a forecast for (the database enforces this too).
+// Average experience of the panelists behind each rate and horizon. Only asked for once the
+// participant has submitted (the database enforces this too).
 async function loadExperience() {
   const r = viewRound();
   state.exp = {};
-  if (!r) return;
-  await Promise.all(HORIZONS.map(async (h) => {
-    if (!canSee(h)) return;
-    const { data, error } = await state.client.rpc("group_experience", { p_round: r.id, p_indicator: state.indicator, p_horizon: h });
-    if (!error && data && data[0] && data[0].avg_level != null) state.exp[h] = { avg: Number(data[0].avg_level), n: Number(data[0].n) };
-  }));
+  if (!r || !canSee()) return;
+  const calls = [];
+  for (const i of INDICATORS) for (const h of HORIZONS) {
+    calls.push((async () => {
+      const { data, error } = await state.client.rpc("group_experience", { p_round: r.id, p_indicator: i.id, p_horizon: h });
+      if (!error && data && data[0] && data[0].avg_level != null) state.exp[`${i.id}|${h}`] = { avg: Number(data[0].avg_level), n: Number(data[0].n) };
+    })());
+  }
+  await Promise.all(calls);
 }
 
 async function loadRates() {
@@ -547,14 +574,100 @@ function renderAll() {
   const st = stage();
   renderGate(st);
   renderHeader(st);
+  if (!state.tabSet && viewRound()) { state.tab = submitted() ? "results" : "forecast"; state.tabSet = true; }
+  if (state.tab === "results" && !canSee()) state.tab = "forecast";
+  renderPanelTabs();
+  renderForecastTab();
   renderTabs();
   const r = viewRound();
-  const key = `${r?.id}|${state.indicator}|${isOpen(r)}`;
+  const key = `${r?.id}|${state.indicator}|${isOpen(r)}|${submitted()}`;
   if (key !== state.entriesKey) { state.entriesKey = key; renderEntries(); }
   renderRef();
   renderViz();
   renderReasons();
   renderAdmin();
+}
+
+function renderPanelTabs() {
+  const nav = $("ptabs");
+  nav.hidden = !canSee();
+  nav.innerHTML = [["forecast", "Your forecast"], ["results", "Group results and revisions"]].map(([id, label]) =>
+    `<button class="tab" role="tab" type="button" data-tab="${id}" aria-selected="${state.tab === id}">${label}</button>`).join("");
+  $("fTab").hidden = state.tab !== "forecast";
+  $("rTab").hidden = state.tab !== "results";
+}
+
+// Reference-rate text for one rate (used on both tabs).
+function refHTML(i) {
+  const all = state.rates.filter((x) => x.indicator === i.id);
+  if (!all.length) return "";
+  const [cur, prev] = all;
+  return `
+    <div>Latest ${esc(i.name)} rate</div>
+    <div><span class="big">${fmt(Number(cur.value), i)}/day</span><span class="when">on ${fmtDate(cur.rate_date)}</span></div>
+    ${prev ? `<p class="prevline">Previous: ${fmt(Number(prev.value), i)}/day on ${fmtDate(prev.rate_date)}</p>` : ""}
+    ${all.length > 2 ? `<details><summary>Earlier rates</summary><ul>${all.slice(1, 8).map((x) => `<li>${fmtDate(x.rate_date)}: ${fmt(Number(x.value), i)}/day</li>`).join("")}</ul></details>` : ""}`;
+}
+
+// "Your forecast" tab: the form until the participant submits, then a summary.
+function renderForecastTab() {
+  const r = viewRound();
+  const box = $("fTab");
+  if (!r) return;
+  if (submitted()) {
+    state.fKey = "";
+    box.innerHTML = `
+      <section class="fsec">
+        <h2>Your forecasts are submitted</h2>
+        <p>The group results are now open on the "Group results and revisions" tab. ${isOpen(r) ? "You can revise your forecasts there at any time until the panel closes." : "The panel is closed, so forecasts can no longer be changed."}</p>
+        ${INDICATORS.map((i) => `
+          <h3 style="margin-top:18px">${esc(i.name)}</h3>
+          <ul class="mylist">${HORIZONS.map((h) => { const m = myRowIH(i.id, h); return `<li>${hLabel(h)}: <strong>${fmt(Number(m.value), i)}/day</strong>, confidence ${m.confidence} of 5</li>`; }).join("")}</ul>`).join("")}
+        <div class="actions"><button class="btn" id="goResultsBtn" type="button">See group results and revise</button></div>
+      </section>`;
+    return;
+  }
+  const key = `${r.id}|${isOpen(r)}`;
+  if (key === state.fKey) return;
+  state.fKey = key;
+  const locked = !isOpen(r);
+  box.innerHTML = `
+    <p class="unitnote">Give a forecast for both rates, 2 weeks and 1 month ahead, in US dollars per day. All four are needed before you can submit. Group results open once you have submitted.</p>
+    ${INDICATORS.map((i) => {
+      const ref = refHTML(i);
+      const why = state.rows.find((x) => x.panelist_id === state.user.id && x.indicator === i.id && x.rationale)?.rationale || "";
+      return `
+      <section class="fsec" aria-labelledby="fh_${i.id}">
+        <h2 id="fh_${i.id}">${esc(i.name)}</h2>
+        ${ref ? `<div class="refbox">${ref}</div>` : ""}
+        <div class="fgrid">
+          ${HORIZONS.map((h) => {
+            const m = myRowIH(i.id, h);
+            return `
+            <div class="entry">
+              <h3>In ${hLabel(h)}</h3>
+              <div class="field">
+                <span class="pre">$/day</span>
+                <input id="f_${i.id}_${h}" type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(i.name)} forecast in ${hLabel(h)}" value="${m ? esc(m.value) : ""}" ${locked ? "disabled" : ""}>
+              </div>
+              <label class="conf">How sure are you?
+                <select id="fc_${i.id}_${h}" ${locked ? "disabled" : ""}>
+                  ${CONFIDENCE.map(([v, l]) => `<option value="${v}" ${(m?.confidence ?? 3) === v ? "selected" : ""}>${l}</option>`).join("")}
+                </select>
+              </label>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="why">
+          <label for="fw_${i.id}">Your reasoning for ${esc(i.name)}</label>
+          <textarea id="fw_${i.id}" placeholder="What is driving your view? Supply, demand, port congestion, seasonality, fuel costs..." ${locked ? "disabled" : ""}>${esc(why)}</textarea>
+        </div>
+      </section>`;
+    }).join("")}
+    <div class="actions">
+      <button class="btn" id="submitAllBtn" type="button" ${locked ? "disabled" : ""}>${locked ? "Panel closed" : "Submit my forecasts"}</button>
+      <span id="fMsg" role="status"></span>
+    </div>`;
 }
 
 function renderGate(st) {
@@ -592,32 +705,27 @@ function renderHeader(st) {
   } else if (!r) {
     $("sub").textContent = "Waiting for the facilitator to open the panel.";
   } else {
-    $("sub").textContent = open
-      ? "Save your forecasts, then see how the group compares. You can revise them at any time until the panel closes."
-      : "The panel is closed. Results are final.";
+    $("sub").textContent = !open
+      ? "The panel is closed. Results are final."
+      : submitted()
+        ? "Here is the group so far. You can revise your forecasts at any time until the panel closes."
+        : "Forecast both Capesize 5TC and Panamax 5TC, then submit to see how the group compares.";
   }
 }
 
 function renderTabs() {
   $("tabs").innerHTML = INDICATORS.map((i) =>
     `<button class="tab" role="tab" type="button" data-id="${i.id}" aria-selected="${i.id === state.indicator}">${esc(i.name)}</button>`).join("");
-  $("unitnote").textContent = "Enter your forecast in US dollars per day.";
+  $("unitnote").textContent = "Revise your forecast in US dollars per day. The group results beside each box are the group so far.";
 }
 
 // Latest market rate shown above the forecast rows.
 function renderRef() {
   const box = $("refbox");
-  const i = ind();
-  const all = state.rates.filter((x) => x.indicator === i.id);
-  $("keyRef").hidden = !all.length;
-  if (!all.length) { box.hidden = true; box.innerHTML = ""; return; }
-  const [cur, prev] = all;
-  box.hidden = false;
-  box.innerHTML = `
-    <div>Latest ${esc(i.name)} rate</div>
-    <div><span class="big">${fmt(Number(cur.value), i)}/day</span><span class="when">on ${fmtDate(cur.rate_date)}</span></div>
-    ${prev ? `<p class="prevline">Previous: ${fmt(Number(prev.value), i)}/day on ${fmtDate(prev.rate_date)}</p>` : ""}
-    ${all.length > 2 ? `<details><summary>Earlier rates</summary><ul>${all.slice(1, 8).map((x) => `<li>${fmtDate(x.rate_date)}: ${fmt(Number(x.value), i)}/day</li>`).join("")}</ul></details>` : ""}`;
+  const html = refHTML(ind());
+  $("keyRef").hidden = !html;
+  box.hidden = !html;
+  box.innerHTML = html;
 }
 
 // Input rows: rebuilt only when indicator / open state changes so typing is never overwritten.
@@ -646,11 +754,11 @@ function renderEntries() {
     </div>`;
   }).join("");
 
-  const myAny = state.rows.find((x) => x.panelist_id === state.user.id && x.rationale);
+  const myAny = state.rows.find((x) => x.panelist_id === state.user.id && x.indicator === state.indicator && x.rationale);
   $("why").value = myAny?.rationale || "";
   $("why").disabled = locked;
   $("saveBtn").disabled = locked;
-  $("saveBtn").textContent = locked ? "Panel closed" : "Save my forecast";
+  $("saveBtn").textContent = locked ? "Panel closed" : "Save my revision";
   setMsg("");
 }
 
@@ -663,13 +771,12 @@ function renderViz() {
   for (const h of HORIZONS) {
     const el = $("viz" + h);
     if (!el) continue;
-    // Group results appear only after this participant has saved a forecast for the horizon.
-    if (!canSee(h)) {
-      el.innerHTML = `<p class="empty">Save your forecast for this horizon to see how the group compares.</p>`;
+    if (!canSee()) {
+      el.innerHTML = `<p class="empty">Submit your forecasts to see how the group compares.</p>`;
       continue;
     }
-    const cur = state.rows.filter((x) => x.horizon_days === h);
-    el.innerHTML = vizHTML(i, h, cur, ref, state.exp[h]);
+    const cur = state.rows.filter((x) => x.indicator === i.id && x.horizon_days === h);
+    el.innerHTML = vizHTML(i, h, cur, ref, state.exp[`${i.id}|${h}`]);
   }
 }
 
@@ -732,14 +839,10 @@ function vizHTML(i, h, cur, ref, exp) {
 function renderReasons() {
   const r = viewRound();
   const list = $("reasons");
-  if (!r) { list.innerHTML = ""; return; }
+  if (!r || !canSee()) { list.innerHTML = ""; return; }
   const i = ind();
-  if (!HORIZONS.some(canSee)) {
-    list.innerHTML = `<li><p class="empty">Save a forecast to see the reasoning other panelists have shared.</p></li>`;
-    return;
-  }
   const by = new Map();
-  for (const row of state.rows.filter((x) => canSee(x.horizon_days))) {
+  for (const row of state.rows.filter((x) => x.indicator === i.id)) {
     if (!by.has(row.panelist_id)) by.set(row.panelist_id, []);
     by.get(row.panelist_id).push(row);
   }
@@ -807,7 +910,7 @@ function renderAdmin() {
       <h3>Panel</h3>
       <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;cursor:pointer;color:var(--ink);font-size:.92rem">
         <input type="checkbox" id="peekBox" ${state.peek ? "checked" : ""} style="margin-top:4px">
-        <span>Preview group results without saving a forecast. Off by default, so you see exactly what participants see.</span>
+        <span>Preview group results without submitting forecasts. Off by default, so you see exactly what participants see.</span>
       </label>
       <p><strong>${esc(statusLine)}</strong> Participants can save and revise forecasts until it closes. After the closing time the page locks automatically.</p>
       <label for="newQ" class="lbl" style="font-weight:600;color:var(--ink);font-size:1rem;margin-bottom:6px">Question or instructions shown at the top (optional)</label>
@@ -951,6 +1054,7 @@ async function saveProfile() {
   window.scrollTo({ top: 0 });
 }
 
+// Revising from the results tab: one rate at a time, both horizons required.
 async function save() {
   const r = viewRound();
   if (!isOpen(r)) { setMsg("The panel is closed, so forecasts can no longer be changed.", "err"); return; }
@@ -958,10 +1062,9 @@ async function save() {
   const payload = [];
   for (const h of HORIZONS) {
     const raw = $("v" + h).value.trim().replace(/[,$\s]/g, "");
-    if (raw === "") continue;
     const v = Number(raw);
-    if (!Number.isFinite(v) || v <= 0) {
-      setMsg(`The ${hLabel(h)} forecast must be a positive number.`, "err");
+    if (raw === "" || !Number.isFinite(v) || v <= 0) {
+      setMsg(`Enter a positive forecast for ${hLabel(h)}.`, "err");
       return;
     }
     payload.push({
@@ -975,7 +1078,6 @@ async function save() {
       updated_at: new Date().toISOString(),
     });
   }
-  if (!payload.length) { setMsg("Enter at least one forecast.", "err"); return; }
 
   $("saveBtn").disabled = true;
   const { error } = await state.client
@@ -983,8 +1085,54 @@ async function save() {
     .upsert(payload, { onConflict: "round_id,panelist_id,indicator,horizon_days" });
   $("saveBtn").disabled = false;
   if (error) { setMsg("Could not save: " + error.message, "err"); return; }
-  setMsg("Saved. Group results are shown beside each forecast. You can revise at any time until the panel closes.", "good");
+  setMsg("Revision saved. You can revise again at any time until the panel closes.", "good");
   await refresh();
+}
+
+function setFMsg(text, kind = "") {
+  const m = $("fMsg");
+  if (!m) return;
+  m.textContent = text;
+  m.className = kind;
+}
+
+// First submission: all four forecasts in one go.
+async function submitAll() {
+  const r = viewRound();
+  if (!isOpen(r)) { setFMsg("The panel is closed, so forecasts can no longer be changed.", "err"); return; }
+  const payload = [];
+  for (const i of INDICATORS) {
+    const why = $("fw_" + i.id).value.trim();
+    for (const h of HORIZONS) {
+      const raw = $(`f_${i.id}_${h}`).value.trim().replace(/[,$\s]/g, "");
+      const v = Number(raw);
+      if (raw === "" || !Number.isFinite(v) || v <= 0) {
+        setFMsg(`Enter a positive ${i.name} forecast for ${hLabel(h)}. All four forecasts are needed.`, "err");
+        $(`f_${i.id}_${h}`).focus();
+        return;
+      }
+      payload.push({
+        round_id: r.id,
+        panelist_id: state.user.id,
+        indicator: i.id,
+        horizon_days: h,
+        value: v,
+        confidence: Number($(`fc_${i.id}_${h}`).value),
+        rationale: why || null,
+        updated_at: new Date().toISOString(),
+      });
+    }
+  }
+  $("submitAllBtn").disabled = true;
+  setFMsg("");
+  const { error } = await state.client
+    .from("delphi_forecasts")
+    .upsert(payload, { onConflict: "round_id,panelist_id,indicator,horizon_days" });
+  if (error) { $("submitAllBtn").disabled = false; setFMsg("Could not submit: " + error.message, "err"); return; }
+  state.tab = "results";
+  state.entriesKey = "";
+  await refresh();
+  window.scrollTo({ top: 0 });
 }
 
 // Opens the panel, or updates its question and closing time. There is only ever one round.
@@ -1147,12 +1295,27 @@ $("profileBtn").addEventListener("click", saveProfile);
 $("startBtn").addEventListener("click", () => { state.showInstr = false; renderAll(); window.scrollTo({ top: 0 }); });
 $("instrBtn").addEventListener("click", () => { state.showInstr = true; renderAll(); window.scrollTo({ top: 0 }); });
 
-$("tabs").addEventListener("click", async (e) => {
+$("tabs").addEventListener("click", (e) => {
   const b = e.target.closest(".tab");
   if (!b || b.dataset.id === state.indicator) return;
   state.indicator = b.dataset.id;
   state.entriesKey = "";
-  try { await loadForecasts(); renderAll(); } catch (err) { showError(err); }
+  renderAll();
+});
+
+$("ptabs").addEventListener("click", (e) => {
+  const b = e.target.closest(".tab");
+  if (!b || b.dataset.tab === state.tab) return;
+  state.tab = b.dataset.tab;
+  renderAll();
+  window.scrollTo({ top: 0 });
+});
+
+$("fTab").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "submitAllBtn") submitAll();
+  if (b.id === "goResultsBtn") { state.tab = "results"; renderAll(); window.scrollTo({ top: 0 }); }
 });
 
 $("saveBtn").addEventListener("click", save);
