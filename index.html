@@ -75,8 +75,6 @@
   .q > label, .q > legend { display: block; font-weight: 600; margin: 0 0 6px; padding: 0; }
   .q select, .q input.txt { display: block; width: 100%; max-width: 360px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
   .q .opt { margin: 6px 0; }
-  .q .other { margin: 4px 0 0 28px; }
-  .q .other input.txt { max-width: 320px; }
   .keynote { margin: 14px 0 0; padding: 16px 18px; background: #fff; border: 1px solid var(--teal); border-left-width: 6px; max-width: 66ch; font-size: 1.1rem; line-height: 1.5; }
   .keynote strong { font-weight: 700; }
 
@@ -241,17 +239,20 @@
     <h2 id="profileH">About you</h2>
     <p>Three quick questions before you start. Your answers are anonymous. Other participants never see them, only the average experience level of the panel.</p>
 
-    <fieldset class="q">
-      <legend>What is your role?</legend>
-      <label class="opt"><input type="radio" name="prole" value="broker"><span>Broker</span></label>
-      <label class="opt"><input type="radio" name="prole" value="charterer"><span>Charterer</span></label>
-      <label class="opt"><input type="radio" name="prole" value="analyst"><span>Analyst / researcher</span></label>
-      <label class="opt"><input type="radio" name="prole" value="other"><span>Other</span></label>
-      <div class="other" id="pOtherWrap" hidden>
-        <label for="pOther" class="lbl" style="font-size:.88rem;color:var(--muted)">Please say what</label>
+    <div class="q">
+      <label for="pRole">What is your role?</label>
+      <select id="pRole">
+        <option value="">Select...</option>
+        <option value="broker">Broker</option>
+        <option value="charterer">Charterer</option>
+        <option value="analyst">Analyst / researcher</option>
+        <option value="other">Other</option>
+      </select>
+      <div id="pOtherWrap" hidden style="margin-top:10px">
+        <label for="pOther" class="lbl" style="font-size:.88rem;color:var(--muted);font-weight:400">Please say what</label>
         <input class="txt" id="pOther" type="text" maxlength="100" autocomplete="off">
       </div>
-    </fieldset>
+    </div>
 
     <div class="q">
       <label for="pExp">How much experience do you have in the dry bulk freight market?</label>
@@ -446,6 +447,7 @@ const state = {
   indicator: INDICATORS[0].id,
   entriesKey: "",
   adminKey: "",
+  peek: false,         // facilitator preview: show group results without submitting
   dirty: new Set(),    // facilitator fields the facilitator has typed in
 };
 
@@ -454,6 +456,9 @@ const viewRound = () => state.rounds[0] || null;
 const isOpen = (r) => !!r && r.status === "open" && (!r.closes_at || new Date(r.closes_at) > new Date());
 const latestRate = (id) => state.rates.find((r) => r.indicator === id) || null;
 const stage = () => (!state.consent ? "consent" : !state.profile ? "profile" : state.showInstr ? "instructions" : "panel");
+// Group results for a horizon are only shown once the viewer has saved their own forecast for it.
+// The facilitator can switch on a preview in the Facilitator tools.
+const canSee = (h) => !!myRow(h) || (state.isAdmin && state.peek);
 const myRow = (h) => state.rows.find((x) => x.panelist_id === state.user.id && x.horizon_days === h);
 
 async function loadConsent() {
@@ -495,7 +500,7 @@ async function loadExperience() {
   state.exp = {};
   if (!r) return;
   await Promise.all(HORIZONS.map(async (h) => {
-    if (!state.isAdmin && !myRow(h)) return;
+    if (!canSee(h)) return;
     const { data, error } = await state.client.rpc("group_experience", { p_round: r.id, p_indicator: state.indicator, p_horizon: h });
     if (!error && data && data[0] && data[0].avg_level != null) state.exp[h] = { avg: Number(data[0].avg_level), n: Number(data[0].n) };
   }));
@@ -659,7 +664,7 @@ function renderViz() {
     const el = $("viz" + h);
     if (!el) continue;
     // Group results appear only after this participant has saved a forecast for the horizon.
-    if (!state.isAdmin && !myRow(h)) {
+    if (!canSee(h)) {
       el.innerHTML = `<p class="empty">Save your forecast for this horizon to see how the group compares.</p>`;
       continue;
     }
@@ -729,12 +734,12 @@ function renderReasons() {
   const list = $("reasons");
   if (!r) { list.innerHTML = ""; return; }
   const i = ind();
-  if (!state.isAdmin && !state.rows.some((x) => x.panelist_id === state.user.id)) {
+  if (!HORIZONS.some(canSee)) {
     list.innerHTML = `<li><p class="empty">Save a forecast to see the reasoning other panelists have shared.</p></li>`;
     return;
   }
   const by = new Map();
-  for (const row of state.rows) {
+  for (const row of state.rows.filter((x) => canSee(x.horizon_days))) {
     if (!by.has(row.panelist_id)) by.set(row.panelist_id, []);
     by.get(row.panelist_id).push(row);
   }
@@ -800,6 +805,10 @@ function renderAdmin() {
   $("adminBody").innerHTML = `
     <div class="adm-sec">
       <h3>Panel</h3>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;cursor:pointer;color:var(--ink);font-size:.92rem">
+        <input type="checkbox" id="peekBox" ${state.peek ? "checked" : ""} style="margin-top:4px">
+        <span>Preview group results without saving a forecast. Off by default, so you see exactly what participants see.</span>
+      </label>
       <p><strong>${esc(statusLine)}</strong> Participants can save and revise forecasts until it closes. After the closing time the page locks automatically.</p>
       <label for="newQ" class="lbl" style="font-weight:600;color:var(--ink);font-size:1rem;margin-bottom:6px">Question or instructions shown at the top (optional)</label>
       <textarea id="newQ" placeholder="e.g. Forecast the average for the month, not the end-of-month spot level.">${esc(r?.question || "")}</textarea>
@@ -913,7 +922,7 @@ async function agree() {
 }
 
 function profileValues() {
-  const role = document.querySelector('input[name="prole"]:checked')?.value || "";
+  const role = $("pRole").value;
   return { role, other: $("pOther").value.trim(), experience: $("pExp").value, country: $("pCountry").value };
 }
 function profileReady() {
@@ -1129,10 +1138,10 @@ const syncProfile = () => {
   $("pOtherWrap").hidden = profileValues().role !== "other";
   $("profileBtn").disabled = !profileReady();
 };
-document.querySelectorAll('input[name="prole"]').forEach((el) => el.addEventListener("change", () => {
+$("pRole").addEventListener("change", () => {
   syncProfile();
   if (profileValues().role === "other") $("pOther").focus();
-}));
+});
 ["pOther", "pExp", "pCountry"].forEach((id) => $(id).addEventListener("input", syncProfile));
 $("profileBtn").addEventListener("click", saveProfile);
 $("startBtn").addEventListener("click", () => { state.showInstr = false; renderAll(); window.scrollTo({ top: 0 }); });
@@ -1148,6 +1157,9 @@ $("tabs").addEventListener("click", async (e) => {
 
 $("saveBtn").addEventListener("click", save);
 
+$("adminBody").addEventListener("change", (e) => {
+  if (e.target.id === "peekBox") { state.peek = e.target.checked; refresh(); }
+});
 $("adminBody").addEventListener("input", (e) => { if (e.target.id) state.dirty.add(e.target.id); });
 $("adminBody").addEventListener("click", (e) => {
   const t = e.target.closest("button");
