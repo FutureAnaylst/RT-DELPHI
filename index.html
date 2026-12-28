@@ -476,6 +476,23 @@ function debounce(fn, ms) {
   return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
 
+// Session storage that keeps working when the browser blocks or silently drops localStorage
+// (common inside in-app browsers opened from a shared link). The in-memory copy always wins.
+function makeStorage() {
+  const mem = new Map();
+  let ls = null;
+  try {
+    ls = window.localStorage;
+    ls.setItem("__delphi_t", "1");
+    if (ls.getItem("__delphi_t") !== "1") ls = null; else ls.removeItem("__delphi_t");
+  } catch { ls = null; }
+  return {
+    getItem: (k) => { if (mem.has(k)) return mem.get(k); try { return ls ? ls.getItem(k) : null; } catch { return null; } },
+    setItem: (k, v) => { mem.set(k, v); try { if (ls) ls.setItem(k, v); } catch {} },
+    removeItem: (k) => { mem.delete(k); try { if (ls) ls.removeItem(k); } catch {} },
+  };
+}
+
 // Anonymous name such as "P-7K3FQ". No look-alike characters (0/O, 1/I).
 function makeAnonName() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1071,6 +1088,16 @@ function renderAdmin() {
     </div>
 
     <div class="adm-sec">
+      <h3>Clear all responses</h3>
+      <p>Permanently deletes every forecast, including generated test responses. Export the CSV first if you want a copy. The panel stays open and participants stay logged in, so they can submit again.</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 4px;cursor:pointer;color:var(--ink);font-size:.92rem">
+        <input type="checkbox" id="clearPeople" style="margin-top:4px">
+        <span>Also remove every consent record and About you answer, so everyone has to start again from the consent page.</span>
+      </label>
+      <div class="adminbtns"><button class="btn ghost" type="button" id="clearAllBtn" style="border-color:#a62f1a;color:#a62f1a">Clear all responses</button></div>
+    </div>
+
+    <div class="adm-sec">
       <h3>Delete a participant's data</h3>
       <p>Removes all of that participant's forecasts and their consent record. Use the anonymous name they send you. This cannot be undone.</p>
       <label class="lbl">Anonymous name<input class="txt" id="delName" type="text" autocomplete="off" placeholder="P-XXXXX" style="max-width:220px"></label>
@@ -1107,16 +1134,38 @@ function showError(e) {
 /* ============================================================
    5. ACTIONS
    ============================================================ */
+const BROWSER_MSG = "Your browser could not start a secure session. Please open this link directly in Chrome or Safari (not inside another app), then try again.";
+
+// Make sure requests are really signed in. Checks the session with the server and, if it is
+// missing or invalid, starts a fresh anonymous one. `force` always starts a fresh one.
+async function ensureSession(force = false) {
+  if (!force) {
+    const { data, error } = await state.client.auth.getUser();
+    if (!error && data?.user) { state.user = data.user; return true; }
+  }
+  try { await state.client.auth.signOut({ scope: "local" }); } catch {}
+  const res = await state.client.auth.signInAnonymously();
+  if (res.error || !res.data?.session) return false;
+  state.user = res.data.session.user;
+  return true;
+}
+
 async function agree() {
   const btn = $("agreeBtn");
   if (document.querySelector('input[name="consent"]:checked')?.value !== "yes") return;
   btn.disabled = true;
   setGateMsg("");
   try {
+    if (!(await ensureSession())) { setGateMsg(BROWSER_MSG, "err"); btn.disabled = false; return; }
+    let reauthed = false;
     for (let attempt = 0; attempt < 6 && !state.consent; attempt++) {
       const { error } = await state.client.from("delphi_consents")
-        .insert({ anon_name: makeAnonName(), consent_version: CONSENT_VERSION });
+        .insert({ panelist_id: state.user.id, anon_name: makeAnonName(), consent_version: CONSENT_VERSION });
       if (!error) { await loadConsent(); break; }
+      if (error.code === "42501") {            // row-level security: the request was not signed in as this user
+        if (!reauthed && (await ensureSession(true))) { reauthed = true; continue; }
+        setGateMsg(BROWSER_MSG, "err"); btn.disabled = false; return;
+      }
       if (error.code === "23505") {            // name clash, or already consented in another tab
         await loadConsent();
         continue;
@@ -1198,8 +1247,9 @@ async function saveProfile() {
   btn.disabled = true;
   $("profileMsg").textContent = "";
   $("profileMsg").className = "";
+  if (!(await ensureSession())) { $("profileMsg").textContent = BROWSER_MSG; $("profileMsg").className = "err"; btn.disabled = false; return; }
   const { error } = await state.client.from("delphi_participants").insert({
-    job_role: v.role, job_role_other: v.role === "other" ? v.other : null, experience: v.experience, country: v.country,
+    panelist_id: state.user.id, job_role: v.role, job_role_other: v.role === "other" ? v.other : null, experience: v.experience, country: v.country,
   });
   if (error && error.code !== "23505") {
     $("profileMsg").textContent = "Could not save: " + error.message;
@@ -1408,6 +1458,19 @@ async function deleteGenerated() {
   await refresh();
 }
 
+async function clearAll() {
+  const people = $("clearPeople").checked;
+  const typed = prompt(`This permanently deletes every forecast${people ? ", consent record and About you answer" : ""}. This cannot be undone.\n\nType DELETE to confirm.`);
+  if (typed === null || typed.trim() !== "DELETE") { setAdminMsg("Nothing was deleted.", ""); return; }
+  const { data, error } = await state.client.rpc("clear_all_responses", { p_include_participants: people });
+  if (error) { setAdminMsg("Could not clear: " + error.message, "err"); return; }
+  state.entriesKey = "";
+  state.fKey = "";
+  state.tabSet = false;
+  setAdminMsg(`Cleared ${data} forecast${data === 1 ? "" : "s"}${people ? " and all consent and About you records" : ""}.`, "good");
+  await refresh();
+}
+
 async function deleteParticipant() {
   const name = $("delName").value.trim().toUpperCase();
   if (!name) { setAdminMsg("Enter an anonymous name.", "err"); return; }
@@ -1531,6 +1594,7 @@ $("adminBody").addEventListener("click", (e) => {
   if (t.id === "saveShareBtn") saveShare();
   if (t.id === "useUrlBtn") { $("shareUrl").value = location.origin + location.pathname; state.dirty.add("shareUrl"); }
   if (t.id === "delPartBtn") deleteParticipant();
+  if (t.id === "clearAllBtn") clearAll();
   if (t.id === "genBtn") generateTest();
   if (t.id === "delGenBtn") deleteGenerated();
   if (t.dataset.delrate) deleteRate(t.dataset.delrate);
@@ -1542,7 +1606,7 @@ async function init() {
     return;
   }
   try {
-    state.client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    state.client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: makeStorage() } });
     let { data: { session } } = await state.client.auth.getSession();
     if (!session) {
       const { data, error } = await state.client.auth.signInAnonymously();
