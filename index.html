@@ -685,6 +685,9 @@ function renderReasons() {
     : `<li><p class="empty">No reasoning shared yet for this rate.</p></li>`;
 }
 
+// Placeholder for the generator fields: the latest market rate, if there is one.
+const genHint = (id) => { const lr = latestRate(id); return lr ? Math.round(Number(lr.value)) : ""; };
+
 function renderAdmin() {
   const box = $("adminBox");
   box.hidden = false;
@@ -708,7 +711,7 @@ function renderAdmin() {
   if (key === state.adminKey) return;
   state.adminKey = key;
 
-  const keep = ["newQ", "closeAt", "rateDate", "rateCape", "ratePmx", "delName"];
+  const keep = ["newQ", "closeAt", "rateDate", "rateCape", "ratePmx", "delName", "genCount", "genSpread", "genCape14", "genCape30", "genPmx14", "genPmx30"];
   const saved = {};
   for (const id of keep) if ($(id)) saved[id] = $(id).value;
 
@@ -750,6 +753,25 @@ function renderAdmin() {
           <li><span>${fmtDate(x.rate_date)}: ${esc(indName(x.indicator))} ${fmt(Number(x.value), { unit: "$/day" })}/day</span>
           <button class="linkbtn" type="button" data-delrate="${x.id}">Delete</button></li>`).join("")}
       </ul>` : ""}
+    </div>
+
+    <div class="adm-sec">
+      <h3>Generate test responses</h3>
+      <p>Adds made-up panelists so you can test the charts. Values are drawn around the median you enter for each rate and horizon, with the spread you choose, so roughly two thirds fall within that percentage of the median. Leave a median blank to skip it. Generated rows are marked as test responses, and their reasoning reads "Test response (generated)". They show up in the group results for every participant, so delete them before real participants take part.</p>
+      <div class="ratefields">
+        <label>Number of responses<input id="genCount" type="text" inputmode="numeric" autocomplete="off" value="10"></label>
+        <label>Spread (%)<input id="genSpread" type="text" inputmode="decimal" autocomplete="off" value="15"></label>
+      </div>
+      <div class="ratefields">
+        <label>Capesize 5TC, 2 weeks (median $/day)<input id="genCape14" type="text" inputmode="decimal" autocomplete="off" placeholder="${genHint("CAPE")}"></label>
+        <label>Capesize 5TC, 1 month (median $/day)<input id="genCape30" type="text" inputmode="decimal" autocomplete="off" placeholder="${genHint("CAPE")}"></label>
+        <label>Panamax 5TC, 2 weeks (median $/day)<input id="genPmx14" type="text" inputmode="decimal" autocomplete="off" placeholder="${genHint("PMX")}"></label>
+        <label>Panamax 5TC, 1 month (median $/day)<input id="genPmx30" type="text" inputmode="decimal" autocomplete="off" placeholder="${genHint("PMX")}"></label>
+      </div>
+      <div class="adminbtns">
+        <button class="btn" type="button" id="genBtn" ${r ? "" : "disabled"}>Generate responses</button>
+        <button class="btn ghost" type="button" id="delGenBtn">Delete all generated responses</button>
+      </div>
     </div>
 
     <div class="adm-sec">
@@ -909,6 +931,43 @@ async function deleteRate(id) {
   await refresh();
 }
 
+async function generateTest() {
+  const r = viewRound();
+  if (!r) { setAdminMsg("Open the panel first.", "err"); return; }
+  const count = Number($("genCount").value.trim());
+  const spread = Number($("genSpread").value.trim().replace("%", ""));
+  if (!Number.isInteger(count) || count < 1 || count > 500) { setAdminMsg("Number of responses must be a whole number from 1 to 500.", "err"); return; }
+  if (!Number.isFinite(spread) || spread < 0 || spread > 100) { setAdminMsg("Spread must be a percentage from 0 to 100.", "err"); return; }
+  const fields = { CAPE: { 14: "genCape14", 30: "genCape30" }, PMX: { 14: "genPmx14", 30: "genPmx30" } };
+  const medians = {};
+  for (const [id, hs] of Object.entries(fields)) {
+    for (const [days, field] of Object.entries(hs)) {
+      const raw = $(field).value.trim().replace(/[,$\s]/g, "");
+      if (raw === "") continue;
+      const v = Number(raw);
+      if (!Number.isFinite(v) || v <= 0) { setAdminMsg(`The ${indName(id)} ${hLabel(Number(days))} median must be a positive number.`, "err"); return; }
+      (medians[id] ||= {})[days] = v;
+    }
+  }
+  if (!Object.keys(medians).length) { setAdminMsg("Enter at least one median.", "err"); return; }
+  $("genBtn").disabled = true;
+  const { data, error } = await state.client.rpc("generate_test_responses", {
+    p_round: r.id, p_count: count, p_spread: spread / 100, p_medians: medians,
+  });
+  $("genBtn").disabled = false;
+  if (error) { setAdminMsg("Could not generate: " + error.message, "err"); return; }
+  setAdminMsg(`Added ${data} test forecasts from ${count} generated panelists.`, "good");
+  await refresh();
+}
+
+async function deleteGenerated() {
+  if (!confirm("Delete all generated test responses? Real participants' forecasts are not affected.")) return;
+  const { data, error } = await state.client.rpc("delete_test_responses");
+  if (error) { setAdminMsg("Could not delete: " + error.message, "err"); return; }
+  setAdminMsg(`Deleted ${data} generated forecast${data === 1 ? "" : "s"}.`, "good");
+  await refresh();
+}
+
 async function deleteParticipant() {
   const name = $("delName").value.trim().toUpperCase();
   if (!name) { setAdminMsg("Enter an anonymous name.", "err"); return; }
@@ -930,11 +989,11 @@ async function exportCsv() {
   if (error) return showError(error);
   await loadNames();
   const ids = [...new Set(data.map((d) => d.panelist_id))];
-  const who = (pid) => state.names.get(pid) || "P" + (ids.indexOf(pid) + 1);
+  const who = (d) => (d.is_synthetic ? "TEST-" : "") + (state.names.get(d.panelist_id) || "P" + (ids.indexOf(d.panelist_id) + 1));
   const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const lines = [["anonymous_name", "indicator", "horizon_days", "value", "confidence", "rationale", "updated_at"].join(",")];
+  const lines = [["anonymous_name", "test_response", "indicator", "horizon_days", "value", "confidence", "rationale", "updated_at"].join(",")];
   for (const d of data) {
-    lines.push([who(d.panelist_id), d.indicator, d.horizon_days, d.value, d.confidence, d.rationale, d.updated_at].map(cell).join(","));
+    lines.push([who(d), d.is_synthetic ? "yes" : "no", d.indicator, d.horizon_days, d.value, d.confidence, d.rationale, d.updated_at].map(cell).join(","));
   }
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
@@ -979,6 +1038,8 @@ $("adminBody").addEventListener("click", (e) => {
   if (t.id === "csvBtn") exportCsv();
   if (t.id === "saveRatesBtn") saveRates();
   if (t.id === "delPartBtn") deleteParticipant();
+  if (t.id === "genBtn") generateTest();
+  if (t.id === "delGenBtn") deleteGenerated();
   if (t.dataset.delrate) deleteRate(t.dataset.delrate);
 });
 
